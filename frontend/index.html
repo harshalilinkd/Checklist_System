@@ -11,7 +11,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet" />
 
 <!-- Google Identity Services (powers Google One Tap) -->
@@ -38,9 +38,9 @@
             950: '#123332',
           },
         },
-        fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+        fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], display: ['"Bricolage Grotesque"', 'Inter', 'sans-serif'] },
         boxShadow: {
-          card: '0 1px 2px rgba(15,23,42,0.04), 0 1px 3px rgba(15,23,42,0.06)',
+          card: '0 1px 2px rgba(40,32,16,0.05), 0 6px 18px -10px rgba(40,32,16,0.16)',
           lift: '0 10px 30px -10px rgba(15,23,42,0.18), 0 4px 12px -4px rgba(15,23,42,0.08)',
         },
         animation: {
@@ -115,16 +115,74 @@
   /* Sticky table head with backdrop blur */
   .sticky-head th { position: sticky; top: 0; z-index: 5; background: rgba(248,250,252,0.92); backdrop-filter: blur(6px); }
 
+  /* ─── App theme ──────────────────────────────────────────────────────
+     Restrained and structured: one accent (brand teal) on a warm neutral
+     canvas; status colours only where they carry meaning (done / overdue).
+     Every page follows the same layout — page header, summary tiles, then
+     a table card. */
+  :root {
+    --ink: #142424;                 /* headings, active tab */
+    --paper: #f4f3ef;               /* page canvas */
+    --card-line: #e3e0d8;           /* card outlines */
+    --table-line: #ebe8e1;          /* between rows, under toolbars */
+    --table-line-strong: #dad5ca;   /* under column headers */
+    --table-head: rgba(249,248,245,0.96);
+  }
+  h1, h2, h3, .font-display { font-family: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif; letter-spacing: -0.02em; }
+  main h2 { color: var(--ink); }
+
+  /* Cards: a warm hairline instead of near-invisible slate-100. Only the
+     neutral outlines are retinted — coloured (active/selected) borders stay. */
+  .shadow-card.border-slate-100, .shadow-card.border-slate-200\/70 { border-color: var(--card-line); }
+  #app-screen > nav:first-of-type { border-bottom-color: var(--card-line); }
+
+  /* Page header icon badge */
+  .page-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+    background: linear-gradient(180deg, #ffffff, #eef7f7); color: #227370;
+    box-shadow: inset 0 0 0 1px #bce1e0, 0 4px 10px -6px rgba(34,115,112,0.45); }
+  .page-icon .material-symbols-outlined { font-size: 22px; }
+
+  /* Data tables (Master Checklist, Tasks, Doers, Holidays, import preview) —
+     one place to tune table lines: --table-line between rows and under
+     toolbars, --table-line-strong under the column headers. */
+  .sticky-head th { background: var(--table-head); }
+  .data-table thead th { box-shadow: inset 0 -1px 0 var(--table-line-strong); color: #5f6767; }
+  .data-table > tbody > tr + tr { border-top: 1px solid var(--table-line); }
+  .data-table > tbody > tr:hover { background: #f4faf9; box-shadow: inset 3px 0 0 #2ea19e; }
+  .table-toolbar { border-bottom: 1px solid var(--table-line); background: linear-gradient(180deg, #ffffff, #fcfbf9); }
+
+  /* Calendar tile (Holidays): teal = next, ink = upcoming, grey = past */
+  .cal-tile { width: 42px; border-radius: 8px; overflow: hidden; background: #fff; text-align: center; flex-shrink: 0; box-shadow: 0 0 0 1px var(--card-line), 0 3px 6px -4px rgba(40,32,16,0.3); }
+  .cal-tile .cal-m { display: block; font-size: 9px; font-weight: 700; letter-spacing: 0.1em; color: #fff; background: #334155; padding: 2px 0 1px; }
+  .cal-tile .cal-d { display: block; font-family: 'Bricolage Grotesque', 'Inter', sans-serif; font-size: 18px; font-weight: 700; line-height: 1.15; color: var(--ink); padding: 1px 0 3px; }
+  .cal-tile.is-next .cal-m { background: #2ea19e; }
+  .cal-tile.is-muted .cal-m { background: #c3c9cf; }
+  .cal-tile.is-muted .cal-d { color: #8a949c; }
+
+  /* Tab switch: the page's blocks rise in one after another. Ends at
+     transform:none so nothing is left as a containing block / stacking context. */
+  @keyframes sectionIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  main > section:not([hidden]) > * { animation: sectionIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  main > section:not([hidden]) > *:nth-child(2) { animation-delay: 0.05s; }
+  main > section:not([hidden]) > *:nth-child(3) { animation-delay: 0.10s; }
+  main > section:not([hidden]) > *:nth-child(4) { animation-delay: 0.15s; }
+  main > section:not([hidden]) > *:nth-child(n+5) { animation-delay: 0.20s; }
+  @media (prefers-reduced-motion: reduce) { main > section > * { animation: none !important; } }
+
   /* Light scrollbar */
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
   ::-webkit-scrollbar-thumb:hover { background: #94a3b8; background-clip: padding-box; }
 
-  /* Page background — calm, near-solid neutral. Kept intentionally quiet so
-     content surfaces (white cards) carry the hierarchy, not the backdrop. */
+  /* Page background — warm neutral canvas with a faint weave and one soft
+     teal wash at the top, so white cards sit on something. */
   .hero-grid {
-    background: #f6f8fa;
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(1200px 520px at 15% -10%, rgba(46,161,158,0.09), transparent 62%),
+      repeating-linear-gradient(0deg, rgba(20,36,36,0.018) 0 1px, transparent 1px 5px),
+      repeating-linear-gradient(90deg, rgba(20,36,36,0.018) 0 1px, transparent 1px 5px);
     background-attachment: fixed;
   }
 
@@ -132,8 +190,10 @@
   .modal-bg { background: rgba(15,23,42,0.55); backdrop-filter: blur(6px); }
 
   /* Tab indicator */
-  .tab-active { color: #227370; background: linear-gradient(180deg, rgba(46,161,158,0.12), rgba(46,161,158,0.03)); }
-  .tab-active::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 2px; background: #2ea19e; border-radius: 2px; }
+  /* Active tab: a solid ink pill (id-scoped so it beats the button's own
+     text/hover utilities). */
+  #tabs .tab-active, #tabs .tab-active:hover { color: #fff; background: var(--ink); box-shadow: 0 6px 14px -8px rgba(20,36,36,0.6); }
+  #tabs .tab-active .material-symbols-outlined { color: #8ccbca; }
 
   /* Status badges */
   .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 9999px; font-size: 11px; font-weight: 600; letter-spacing: 0.01em; }
@@ -490,14 +550,13 @@
 
     <!-- ═════════════════════ MASTER CHECKLIST VIEW ═════════════════════ -->
     <section id="view-master" hidden class="space-y-3">
-      <div class="min-w-0">
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <p class="text-[10px] font-semibold uppercase tracking-widest text-brand-500">Checklist</p>
-          <span class="h-1 w-1 rounded-full bg-slate-300"></span>
-          <p class="text-[11px] text-slate-500">Every scheduled task. Mark today's work done here.</p>
+      <div class="flex items-center gap-3.5 min-w-0">
+          <span class="page-icon"><span class="material-symbols-outlined">fact_check</span></span>
+          <div class="min-w-0">
+            <h2 class="text-2xl md:text-[26px] font-bold tracking-tight leading-tight">Master Checklist</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Every scheduled task. Mark today's work done here.</p>
+          </div>
         </div>
-        <h2 class="text-xl font-bold tracking-tight text-slate-900">Master Checklist</h2>
-      </div>
 
       <!-- Filter bar — relative z-20 so combobox dropdowns render ABOVE the KPI cards below it -->
       <div class="bg-white border border-slate-200/70 rounded-xl p-3 shadow-card relative z-20">
@@ -513,16 +572,16 @@
 
       <!-- Table -->
       <div class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[20px] shadow-card overflow-hidden">
-        <div class="px-4 sm:px-5 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div class="table-toolbar px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <span id="master-count" class="text-xs font-semibold text-slate-600">— tasks</span>
           <span id="window-label" class="text-[11px] text-slate-500"></span>
         </div>
         <div class="overflow-auto max-h-[70vh]">
-          <table class="min-w-full text-sm">
+          <table class="data-table min-w-full text-sm">
             <thead class="sticky-head" id="master-thead">
               <!-- rendered by JS so headers can carry sort affordances -->
             </thead>
-            <tbody id="master-tbody" class="divide-y divide-slate-100">
+            <tbody id="master-tbody">
               <!-- rows injected -->
             </tbody>
           </table>
@@ -532,14 +591,13 @@
 
     <!-- ═════════════════════ TASKS VIEW ═════════════════════ -->
     <section id="view-tasks" hidden class="space-y-3">
-      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <p class="text-[10px] font-semibold uppercase tracking-widest text-brand-500">Catalog</p>
-            <span class="h-1 w-1 rounded-full bg-slate-300"></span>
-            <p class="text-[11px] text-slate-500">Recurring task definitions. Editing a task reschedules its pending dates.</p>
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <span class="page-icon"><span class="material-symbols-outlined">task</span></span>
+          <div class="min-w-0">
+            <h2 class="text-2xl md:text-[26px] font-bold tracking-tight leading-tight">Tasks</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Recurring task definitions. Editing a task reschedules its pending dates.</p>
           </div>
-          <h2 class="text-xl font-bold tracking-tight text-slate-900">Tasks</h2>
         </div>
         <button id="task-add-btn" class="self-start sm:self-auto flex items-center gap-1.5 bg-brand hover:bg-brand-700 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition shadow-sm">
           <span class="material-symbols-outlined text-[18px]">add_circle</span>
@@ -547,28 +605,31 @@
         </button>
       </div>
 
+      <!-- Summary tiles (renderTasks) -->
+      <div id="tasks-stats" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
+
       <!-- Filter bar — z-20 so the task combobox list renders above the table -->
       <div class="bg-white border border-slate-200/70 rounded-xl p-3 shadow-card relative z-20">
         <div id="tasks-filters" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-x-2 gap-y-2"></div>
       </div>
 
       <div class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[20px] shadow-card overflow-hidden">
-        <div class="px-4 sm:px-5 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div class="table-toolbar px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <span id="tasks-count" class="text-xs font-semibold text-slate-600">— tasks</span>
           <div id="tasks-status"></div>
         </div>
         <div class="overflow-auto max-h-[70vh]">
-          <table class="min-w-full text-sm">
+          <table class="data-table min-w-full text-sm">
             <thead class="sticky-head">
               <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                <th class="text-left px-4 py-2.5 border-b border-slate-200">Task</th>
-                <th class="text-left px-4 py-2.5 border-b border-slate-200">Doer</th>
-                <th class="text-left px-4 py-2.5 border-b border-slate-200">Frequency</th>
-                <th class="text-left px-4 py-2.5 border-b border-slate-200">Runs</th>
-                <th class="px-3 py-2.5 border-b border-slate-200 w-px"><span class="sr-only">Actions</span></th>
+                <th class="text-left px-4 py-2.5">Task</th>
+                <th class="text-left px-4 py-2.5">Doer</th>
+                <th class="text-left px-4 py-2.5">Frequency</th>
+                <th class="text-left px-4 py-2.5">Runs</th>
+                <th class="px-3 py-2.5 w-px"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
-            <tbody id="tasks-tbody" class="divide-y divide-slate-100"></tbody>
+            <tbody id="tasks-tbody"></tbody>
           </table>
         </div>
       </div>
@@ -609,14 +670,13 @@
 
     <!-- ═════════════════════ DOERS VIEW ═════════════════════ -->
     <section id="view-doers" hidden class="space-y-3">
-      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <p class="text-[10px] font-semibold uppercase tracking-widest text-brand-500">Team</p>
-            <span class="h-1 w-1 rounded-full bg-slate-300"></span>
-            <p class="text-[11px] text-slate-500">People who receive tasks. Each doer can sign in to tick off their own work.</p>
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <span class="page-icon"><span class="material-symbols-outlined">group</span></span>
+          <div class="min-w-0">
+            <h2 class="text-2xl md:text-[26px] font-bold tracking-tight leading-tight">Doers</h2>
+            <p class="text-sm text-slate-500 mt-0.5">People who receive tasks. Each doer can sign in to tick off their own work.</p>
           </div>
-          <h2 class="text-xl font-bold tracking-tight text-slate-900">Doers</h2>
         </div>
         <button id="doer-add-btn" class="self-start sm:self-auto flex items-center gap-1.5 bg-brand hover:bg-brand-700 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition shadow-sm">
           <span class="material-symbols-outlined text-[18px]">person_add</span>
@@ -624,43 +684,49 @@
         </button>
       </div>
 
+      <!-- Summary tiles (renderDoers) -->
+      <div id="doers-stats" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
       <div class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[20px] shadow-card overflow-hidden">
         <!-- Toolbar: search (static, so typing never loses focus) + status switch -->
-        <div class="px-4 sm:px-5 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <div class="flex items-center gap-3 flex-1 min-w-[14rem]">
+        <div class="table-toolbar px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[14rem]">
             <div class="flex-1 max-w-sm flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 focus-within:ring-2 focus-within:ring-brand/20">
               <span class="material-symbols-outlined text-slate-400 text-[16px]">search</span>
               <input id="df-search" type="search" autocomplete="off" placeholder="Search name, email or department…" aria-label="Search doers" class="bg-transparent outline-none text-sm w-full min-w-0 placeholder:text-slate-400" />
+            </div>
+            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 focus-within:ring-2 focus-within:ring-brand/20">
+              <span class="material-symbols-outlined text-slate-400 text-[16px]">domain</span>
+              <select id="df-dept" aria-label="Filter by department" class="bg-transparent outline-none text-sm max-w-[12rem]"></select>
             </div>
             <span id="doers-count" class="text-xs font-semibold text-slate-600 whitespace-nowrap"></span>
           </div>
           <div id="doers-status"></div>
         </div>
         <div class="overflow-auto max-h-[70vh]">
-          <table class="min-w-full text-sm">
+          <table class="data-table min-w-full text-sm">
             <thead class="sticky-head">
               <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                <th class="text-left px-4 py-2.5 border-b border-slate-200">Doer</th>
-                <th class="text-left px-4 py-2.5 border-b border-slate-200">Department</th>
-                <th class="text-left px-4 py-2.5 border-b border-slate-200">Tasks</th>
-                <th class="px-3 py-2.5 border-b border-slate-200 w-px"><span class="sr-only">Actions</span></th>
+                <th class="text-left px-4 py-2.5">Doer</th>
+                <th class="text-left px-4 py-2.5">Department</th>
+                <th class="text-left px-4 py-2.5">Tasks</th>
+                <th class="px-3 py-2.5 w-px"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
-            <tbody id="doers-tbody" class="divide-y divide-slate-100"></tbody>
+            <tbody id="doers-tbody"></tbody>
           </table>
         </div>
       </div>
     </section>
 
     <section id="view-holidays" hidden class="space-y-3">
-      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <p class="text-[10px] font-semibold uppercase tracking-widest text-brand-500">Calendar</p>
-            <span class="h-1 w-1 rounded-full bg-slate-300"></span>
-            <p class="text-[11px] text-slate-500">No tasks are scheduled on these days. Sundays are always off, so there's no need to list them.</p>
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <span class="page-icon"><span class="material-symbols-outlined">event_available</span></span>
+          <div class="min-w-0">
+            <h2 class="text-2xl md:text-[26px] font-bold tracking-tight leading-tight">Holidays</h2>
+            <p class="text-sm text-slate-500 mt-0.5">No tasks are scheduled on these days. Sundays are always off, so there's no need to list them.</p>
           </div>
-          <h2 class="text-xl font-bold tracking-tight text-slate-900">Holidays</h2>
         </div>
         <div class="flex items-center gap-2">
           <button id="holiday-import-btn" class="flex items-center gap-1.5 text-sm font-semibold text-slate-600 bg-white hover:text-brand hover:border-brand-200 hover:bg-brand-50/50 border border-slate-200 px-3.5 py-2 rounded-xl transition shadow-sm">
@@ -674,33 +740,36 @@
         </div>
       </div>
 
-      <!-- List (2/3) + planning-period summary (1/3). The summary comes first
-           in the DOM so its coverage warning is on top on small screens. -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
-        <aside id="holidays-plan" class="lg:order-2 bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[20px] shadow-card p-5 space-y-4"></aside>
+      <!-- Summary tiles + coverage alert (renderHolidayPlan), then the list -->
+      <div id="holidays-stats" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      <div id="holidays-alert"></div>
 
-        <div class="lg:order-1 lg:col-span-2 bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[20px] shadow-card overflow-hidden">
-          <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-3">
-            <span id="holidays-count" class="text-xs font-semibold text-slate-600">— holidays</span>
-            <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
-              <input type="checkbox" id="holidays-hide-past" class="h-4 w-4 rounded accent-brand" />
-              Hide past
-            </label>
-          </div>
-          <div class="overflow-auto max-h-[70vh]">
-            <table class="min-w-full text-sm">
-              <thead class="sticky-head">
-                <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  <th class="text-left pl-4 pr-2 sm:px-5 py-2.5 border-b border-slate-200 sm:w-48">Date</th>
-                  <th class="text-left px-2 sm:px-5 py-2.5 border-b border-slate-200">Holiday</th>
-                  <th class="px-1 sm:px-3 py-2.5 border-b border-slate-200 w-px"><span class="sr-only">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody id="holidays-tbody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
+      <div class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[20px] shadow-card overflow-hidden">
+        <div class="table-toolbar px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <span id="holidays-count" class="text-xs font-semibold text-slate-600">— holidays</span>
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
+            <input type="checkbox" id="holidays-hide-past" class="h-4 w-4 rounded accent-brand" />
+            Hide past
+          </label>
+        </div>
+        <div class="overflow-auto max-h-[70vh]">
+          <table class="data-table min-w-full text-sm">
+            <thead class="sticky-head">
+              <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="text-left pl-4 pr-2 sm:px-5 py-2.5 sm:w-64">Date</th>
+                <th class="text-left px-2 sm:px-5 py-2.5">Holiday</th>
+                <th class="text-left px-2 sm:px-5 py-2.5 hidden md:table-cell md:w-56">Status</th>
+                <th class="px-1 sm:px-3 py-2.5 w-px"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="holidays-tbody"></tbody>
+          </table>
         </div>
       </div>
+      <p class="flex items-start gap-1.5 text-xs text-slate-500 px-1">
+        <span class="material-symbols-outlined text-[16px] text-slate-400">info</span>
+        Removing or moving a past holiday puts tasks back on that day, and they'll show as overdue.
+      </p>
     </section>
 
   </main>
@@ -766,6 +835,7 @@ const state = {
     tStatus: '',     // '' | 'Active' | 'Inactive'  (Tasks table toolbar)
     dSearch: '',
     dStatus: '',     // '' | 'Active' | 'Inactive'  (Doers table toolbar)
+    dDept: '',       // department picked in the Doers swatch book ('—' = no department)
   },
   // Dashboard counts come from /api/dashboard/summary for the selected period
   // (not from the bootstrap window). key = 'from|to' the data belongs to.
@@ -1905,6 +1975,29 @@ const filterField = (label, icon, control, wrapAttrs = '') => `
 const filterClearBtn = (id) => `<button id="${id}" type="button" title="Clear" class="h-5 w-5 grid place-items-center rounded text-slate-400 hover:text-red-700 hover:bg-red-50 transition shrink-0"><span class="material-symbols-outlined text-[14px]">close</span></button>`;
 const tagHtml = (text, cls, title = '') => `<span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${cls}"${title ? ` title="${escapeHtml(title)}"` : ''}>${text}</span>`;
 
+// Initials avatar: brand teal for active people, grey when inactive.
+function avatarHtml(name, _dept, { size = 'h-8 w-8 text-[11px]', muted = false } = {}) {
+  const [bg, fg, ring] = muted ? ['#eef1f4', '#64748b', '#cbd5e1'] : ['#e9f5f5', '#1c5b59', '#8ccbca'];
+  return `<span class="${size} shrink-0 rounded-full grid place-items-center font-bold" style="background:${bg};color:${fg};box-shadow:inset 0 0 0 1.5px ${ring}">${escapeHtml(initials(name))}</span>`;
+}
+
+// Summary tile under every page header — one neutral style. `tone` colours
+// only the number (status meaning on the Master Checklist); `attrs` makes it
+// a button (e.g. a filter toggle).
+function statTile({ label, value, sub = '', icon = '', tone = 'text-slate-900', attrs = '', active = false, extra = '', title = '' }) {
+  const tag = attrs ? 'button' : 'div';
+  return `<${tag} ${attrs ? `type="button" ${attrs} aria-pressed="${active}"` : ''} ${title ? `title="${escapeHtml(title)}"` : ''}
+    class="flex flex-col justify-start text-left bg-white border rounded-2xl px-4 py-3.5 shadow-card min-w-0 ${attrs ? 'transition hover:shadow-lift hover:-translate-y-0.5' : ''} ${active ? 'border-brand-300 ring-2 ring-brand/20' : 'border-slate-100'}">
+    <div class="flex items-center justify-between gap-2">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 truncate">${label}</p>
+      ${icon ? `<span class="material-symbols-outlined text-[18px] ${active ? 'text-brand-600' : 'text-slate-400'}">${icon}</span>` : ''}
+    </div>
+    <p class="mt-2 font-display text-[28px] font-bold leading-none num truncate ${tone}">${value}</p>
+    ${sub ? `<p class="mt-1.5 text-xs text-slate-500 truncate">${sub}</p>` : ''}
+    ${extra}
+  </${tag}>`;
+}
+
 // ─── MASTER CHECKLIST ────────────────────────────────────────────────
 function deptForEmail(email) {
   return state.doers.find(d => d.email === email)?.department || '';
@@ -2144,24 +2237,25 @@ function renderMaster() {
   const base = masterRows('mStatus');
   const counts = base.reduce((a, r) => (a[r.status] = (a[r.status] || 0) + 1, a), {});
   const since = `since ${fmtDate(from)}`;
+  // Today's progress: of everything planned for today, how much is done.
+  const todayIso_ = todayIso();
+  const doneToday = base.filter(r => r.planned_date === todayIso_ && r.status === 'Done').length;
+  const todayTotal = doneToday + (counts.Today || 0);
   const kpiList = [
-    { key: 'Today',          label: 'Today',    value: counts.Today || 0,           color: 'text-blue-600',    border: 'border-blue-200',    glow: 'bg-blue-200/70',    note: 'Due today' },
-    { key: 'Delayed',        label: 'Delayed',  value: counts.Delayed || 0,         color: 'text-rose-700',    border: 'border-rose-200',    glow: 'bg-rose-200/70',    note: datesPicked ? 'Overdue in these dates' : `Overdue ${since}` },
-    { key: 'Done',           label: 'Done',     value: counts.Done || 0,            color: 'text-emerald-700', border: 'border-emerald-200', glow: 'bg-emerald-200/70', note: datesPicked ? 'Done in these dates' : `Planned ${since}` },
-    { key: 'Upcoming Focus', label: 'Upcoming', value: counts['Upcoming Focus']||0, color: 'text-amber-700',   border: 'border-amber-200',   glow: 'bg-amber-200/70',   note: 'Next 7 days · non-daily' },
+    { key: 'Today',          label: 'Today',    icon: 'today',         value: counts.Today || 0,           tone: 'text-slate-900',   note: todayTotal ? `${fmtNum(doneToday)} of ${fmtNum(todayTotal)} done today` : 'Nothing due today' },
+    { key: 'Delayed',        label: 'Delayed',  icon: 'error',         value: counts.Delayed || 0,         tone: 'text-rose-700',    note: datesPicked ? 'Overdue in these dates' : `Overdue ${since}` },
+    { key: 'Done',           label: 'Done',     icon: 'task_alt',      value: counts.Done || 0,            tone: 'text-emerald-700', note: datesPicked ? 'Done in these dates' : `Planned ${since}` },
+    { key: 'Upcoming Focus', label: 'Upcoming', icon: 'event_upcoming', value: counts['Upcoming Focus']||0, tone: 'text-slate-900',   note: 'Next 7 days · non-daily' },
   ];
+  // Same tile as every other page; a tile toggles that status filter.
   $('#master-kpis').innerHTML = kpiList.map(k => {
     const active = f.mStatus === k.key;
-    return `
-      <button type="button" data-kpi="${k.key}" aria-pressed="${active}" title="${active ? 'Show all statuses' : `Show only ${k.label.toLowerCase()}`}" class="text-left bg-white/90 backdrop-blur-sm border ${active ? k.border + ' ring-2 ring-brand/30' : 'border-slate-100'} rounded-2xl px-4 py-3 shadow-card hover:shadow-lift hover:-translate-y-0.5 transition-all duration-200 relative overflow-hidden">
-        <div class="absolute -top-4 -right-4 h-16 w-16 rounded-full ${k.glow} blur-2xl opacity-70 pointer-events-none"></div>
-        <div class="flex items-center justify-between relative">
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">${k.label}</p>
-          <p class="text-[10px] font-semibold uppercase tracking-wider ${active ? 'text-brand-700' : 'text-slate-400'}">${active ? '× Clear' : 'Filter'}</p>
-        </div>
-        <div class="mt-1 text-[26px] font-extrabold ${k.color} num relative leading-tight">${fmtNum(k.value)}</div>
-        <p class="text-[11px] text-slate-500 relative truncate">${k.note}</p>
-      </button>`;
+    const pct = k.key === 'Today' && todayTotal ? Math.round(doneToday / todayTotal * 100) : null;
+    return statTile({
+      label: k.label, icon: k.icon, value: fmtNum(k.value), tone: k.tone, sub: k.note, active,
+      attrs: `data-kpi="${k.key}"`, title: active ? 'Show all statuses' : `Show only ${k.label.toLowerCase()}`,
+      extra: pct != null ? `<span class="mt-2 block h-1.5 rounded-full bg-[#eeebe4] overflow-hidden" title="${pct}% of today's tasks done"><span class="block h-full rounded-full bg-brand" style="width:${pct}%"></span></span>` : '',
+    });
   }).join('');
   $$('#master-kpis [data-kpi]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.kpi;
@@ -2207,8 +2301,13 @@ function renderMaster() {
     return `
       <tr data-key="${escapeHtml(r.occurrence_key)}" class="hover:bg-slate-50 transition">
         ${isAdmin ? `<td class="px-4 py-2.5 whitespace-nowrap">
-          <div class="text-sm font-medium text-slate-800">${escapeHtml(doer?.name || r.doer_email)}</div>
-          <div class="text-xs text-slate-500">${escapeHtml(doer?.department || '—')}</div>
+          <div class="flex items-center gap-2.5">
+            ${avatarHtml(doer?.name || r.doer_email, doer?.department, { size: 'h-7 w-7 text-[10px]' })}
+            <div>
+              <div class="text-sm font-medium text-slate-800">${escapeHtml(doer?.name || r.doer_email)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(doer?.department || '—')}</div>
+            </div>
+          </div>
         </td>` : ''}
         <td class="px-4 py-2.5 text-sm text-slate-900 font-medium min-w-[16rem]">${escapeHtml(r.task_name || '')}</td>
         <td class="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap" title="${escapeHtml(r.freq || '')}">${escapeHtml(freqLabel(r.freq))}</td>
@@ -2270,7 +2369,7 @@ function masterHeaderCell(key, label) {
   const arrowCls = active ? 'text-brand opacity-100' : 'text-slate-300 opacity-70';
   // Tailwind's preflight resets text-transform on <button>, so it's repeated here.
   return `
-    <th class="text-left px-4 py-2.5 border-b border-slate-200 whitespace-nowrap" aria-sort="${active ? (state.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}">
+    <th class="text-left px-4 py-2.5 whitespace-nowrap" aria-sort="${active ? (state.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}">
       <button type="button" data-sort="${key}" class="inline-flex items-center gap-1 uppercase tracking-wider hover:text-slate-900 transition group">
         <span>${label}</span>
         <span class="material-symbols-outlined text-[14px] ${arrowCls} group-hover:opacity-100">${arrow}</span>
@@ -2287,7 +2386,7 @@ function renderMasterHeader() {
       ${masterHeaderCell('planned_date', 'Planned')}
       ${masterHeaderCell('delay',        'Done on')}
       ${masterHeaderCell('status',       'Status')}
-      <th class="px-4 py-2.5 border-b border-slate-200"><span class="sr-only">Action</span></th>
+      <th class="px-4 py-2.5"><span class="sr-only">Action</span></th>
     </tr>`;
   $('#master-thead').querySelectorAll('[data-sort]').forEach(b => b.addEventListener('click', () => cycleSort(b.dataset.sort)));
 }
@@ -2511,6 +2610,25 @@ function renderTasks() {
   $('#tf-search-clear')?.addEventListener('click', () => { state.filters.tSearch = ''; renderTasks(); });
   wireFilterChips($('#tasks-filters'), chips, renderTasks);
 
+  // Summary tiles — the whole catalogue (ignores filters), so they stay put.
+  const activeTasks = baseTasks.filter(t => t.status !== 'Inactive');
+  const byFreq = (codes) => activeTasks.filter(t => codes.includes(t.frequency)).length;
+  const daily = byFreq(['D']), weekly = byFreq(['W', 'F', 'SM']);
+  const longer = activeTasks.length - daily - weekly;
+  const pctOfActive = (n) => activeTasks.length ? `${pctOf(n, activeTasks.length)}% of active tasks` : '—';
+  const longerParts = ['M', 'Q', 'Y'].map(c => [c, byFreq([c])]).filter(([, n]) => n).map(([c, n]) => `${n} ${freqLabel(c).toLowerCase()}`);
+  const assigned = new Set(activeTasks.map(t => t.doer_email)).size;
+  const activeDoerCount = state.doers.filter(d => d.status !== 'Inactive').length;
+  $('#tasks-stats').innerHTML = [
+    statTile({ label: 'Tasks', icon: 'task', value: fmtNum(baseTasks.length),
+      sub: `${fmtNum(activeTasks.length)} active · ${fmtNum(baseTasks.length - activeTasks.length)} inactive` }),
+    statTile({ label: 'Daily', icon: 'today', value: fmtNum(daily), sub: pctOfActive(daily) }),
+    statTile({ label: 'Weekly', icon: 'date_range', value: fmtNum(weekly),
+      sub: byFreq(['F', 'SM']) ? `Incl. ${fmtNum(byFreq(['F', 'SM']))} fortnightly / twice a month` : pctOfActive(weekly) }),
+    statTile({ label: 'Monthly & longer', icon: 'calendar_month', value: fmtNum(longer), sub: longerParts.join(' · ') || pctOfActive(longer) }),
+    statTile({ label: 'People assigned', icon: 'group', value: fmtNum(assigned), sub: `of ${fmtNum(activeDoerCount)} active doers` }),
+  ].join('');
+
   // Toolbar: count + Active/Inactive switch (counts respect the other filters).
   const tasks = filteredTasksExcept('');
   const statusBase = filteredTasksExcept('tStatus');
@@ -2523,6 +2641,7 @@ function renderTasks() {
     { value: 'Inactive', label: 'Inactive', count: inactiveCount },
   ], f.tStatus);
   $$('#tasks-status [data-seg]').forEach(b => b.addEventListener('click', () => { state.filters.tStatus = b.dataset.value; renderTasks(); }));
+
 
   $('#tasks-tbody').innerHTML = tasks.length === 0 ? `
     <tr><td colspan="5" class="px-5 py-12 text-center">
@@ -2551,8 +2670,13 @@ function renderTasks() {
         </div>
       </td>
       <td class="px-4 py-2.5 whitespace-nowrap" title="${escapeHtml(t.doer_email)}">
-        <div class="text-sm ${muted ? 'text-slate-500' : 'text-slate-800'}">${escapeHtml(doer?.name || t.doer_email)}</div>
-        <div class="text-xs text-slate-500">${escapeHtml(doer?.department || (doer ? '—' : 'Not in Doers'))}</div>
+        <div class="flex items-center gap-2.5">
+          ${avatarHtml(doer?.name || t.doer_email, doer?.department, { size: 'h-7 w-7 text-[10px]', muted: muted })}
+          <div>
+            <div class="text-sm ${muted ? 'text-slate-500' : 'text-slate-800'}">${escapeHtml(doer?.name || t.doer_email)}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(doer?.department || (doer ? '—' : 'Not in Doers'))}</div>
+          </div>
+        </div>
       </td>
       <td class="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap" title="${escapeHtml(t.frequency)}">${escapeHtml(freqLabel(t.frequency))}</td>
       <td class="px-4 py-2.5 text-sm text-slate-600 whitespace-nowrap num">${fmtDate(t.start_date)} <span class="text-slate-400">→</span> ${t.end_date ? fmtDate(t.end_date) : '<span class="text-slate-400">ongoing</span>'}</td>
@@ -3776,11 +3900,40 @@ function renderDoers() {
     || (d.email || '').toLowerCase().includes(q)
     || (d.department || '').toLowerCase().includes(q));
   const inactiveCount = matches.filter(d => d.status === 'Inactive').length;
-  const doers = matches
-    .filter(d => !f.dStatus || (d.status || 'Active') === f.dStatus)
+  const byStatus = matches.filter(d => !f.dStatus || (d.status || 'Active') === f.dStatus);
+  const deptKey = (d) => (d.department || '').trim() || '—';
+  const doers = byStatus
+    .filter(d => !f.dDept || deptKey(d) === f.dDept)
     .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  const maxActive = Math.max(1, ...doers.map(d => taskCount.get(d.email)?.active || 0));
 
-  $('#doers-count').textContent = q ? `${fmtNum(matches.length)} match${matches.length === 1 ? '' : 'es'}` : '';
+  // Summary tiles — whole team (ignores search/filters), so they stay put.
+  const activeDoers = state.doers.filter(d => d.status !== 'Inactive');
+  const deptSizes = new Map();
+  for (const d of state.doers) { const k = deptKey(d); deptSizes.set(k, (deptSizes.get(k) || 0) + 1); }
+  const largest = [...deptSizes].filter(([k]) => k !== '—').sort((a, b) => b[1] - a[1])[0];
+  const activeTaskTotal = activeDoers.reduce((a, d) => a + (taskCount.get(d.email)?.active || 0), 0);
+  const idle = activeDoers.filter(d => !(taskCount.get(d.email)?.active));
+  $('#doers-stats').innerHTML = [
+    statTile({ label: 'People', icon: 'group', value: fmtNum(state.doers.length),
+      sub: `${fmtNum(activeDoers.length)} active · ${fmtNum(state.doers.length - activeDoers.length)} inactive` }),
+    statTile({ label: 'Departments', icon: 'domain', value: fmtNum([...deptSizes.keys()].filter(k => k !== '—').length),
+      sub: largest ? `Largest: ${escapeHtml(largest[0])} (${largest[1]})` : '—' }),
+    statTile({ label: 'Active tasks', icon: 'task_alt', value: fmtNum(activeTaskTotal),
+      sub: activeDoers.length ? `About ${fmtNum(Math.round(activeTaskTotal / activeDoers.length))} per active person` : '—' }),
+    statTile({ label: 'Without tasks', icon: 'person_off', value: fmtNum(idle.length),
+      tone: idle.length ? 'text-amber-700' : 'text-slate-900',
+      sub: idle.length ? escapeHtml(idle.slice(0, 2).map(d => d.name).join(', ') + (idle.length > 2 ? ` +${idle.length - 2}` : '')) : 'Every active person has work',
+      title: idle.length ? 'Active doers with no active tasks: ' + idle.map(d => d.name).join(', ') : '' }),
+  ].join('');
+
+  // Department filter (toolbar dropdown)
+  const deptSel = $('#df-dept');
+  const deptOptions = [...deptSizes.keys()].sort((a, b) => a === '—' ? 1 : b === '—' ? -1 : a.localeCompare(b));
+  deptSel.innerHTML = `<option value="">All departments</option>` + deptOptions.map(k => `<option value="${escapeHtml(k)}" ${f.dDept === k ? 'selected' : ''}>${k === '—' ? 'No department' : escapeHtml(k)}</option>`).join('');
+  deptSel.value = f.dDept || '';
+
+  $('#doers-count').textContent = q || f.dDept || f.dStatus ? `${fmtNum(doers.length)} shown` : '';
   $('#doers-status').innerHTML = segmentedHtml('dStatus', [
     { value: '',         label: 'All',      count: matches.length },
     { value: 'Active',   label: 'Active',   count: matches.length - inactiveCount },
@@ -3792,7 +3945,7 @@ function renderDoers() {
     <tr><td colspan="4" class="px-5 py-12 text-center">
       <span class="material-symbols-outlined text-slate-300 text-4xl block mb-2">person_search</span>
       <p class="text-sm font-semibold text-slate-700">${state.doers.length === 0 ? 'No doers yet' : 'No doers match'}</p>
-      ${q || f.dStatus ? '<button type="button" id="dt-empty-clear" class="mt-2 text-xs font-semibold text-brand-700 hover:underline">Clear search</button>' : ''}
+      ${q || f.dStatus || f.dDept ? '<button type="button" id="dt-empty-clear" class="mt-2 text-xs font-semibold text-brand-700 hover:underline">Clear filters</button>' : ''}
     </td></tr>
   ` : doers.map(d => {
     const inactive = d.status === 'Inactive';
@@ -3802,7 +3955,7 @@ function renderDoers() {
     <tr class="hover:bg-slate-50 transition">
       <td class="px-4 py-2.5">
         <div class="flex items-center gap-3">
-          <div class="h-8 w-8 shrink-0 rounded-full bg-gradient-to-br ${inactive ? 'from-slate-300 to-slate-400' : 'from-brand-300 to-brand'} text-white text-[11px] font-semibold grid place-items-center">${initials(d.name)}</div>
+          ${avatarHtml(d.name, d.department, { size: 'h-9 w-9 text-xs', muted: inactive })}
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span class="text-sm font-medium ${inactive ? 'text-slate-500' : 'text-slate-900'}">${escapeHtml(name)}</span>
@@ -3812,10 +3965,14 @@ function renderDoers() {
           </div>
         </div>
       </td>
-      <td class="px-4 py-2.5 text-sm ${inactive ? 'text-slate-500' : 'text-slate-700'}">${escapeHtml(d.department || '—')}</td>
+      <td class="px-4 py-2.5 text-sm ${inactive ? 'text-slate-400' : 'text-slate-700'}">${escapeHtml(d.department || '—')}</td>
       <td class="px-4 py-2.5 whitespace-nowrap">
         ${tc.total
-          ? `<button type="button" data-tasks="${escapeHtml(d.email)}" title="Open ${escapeHtml(name)}'s tasks" class="text-sm font-medium text-brand-700 hover:underline num">${fmtNum(tc.active)} active</button>${tc.total > tc.active ? `<span class="text-xs text-slate-500 num"> · ${fmtNum(tc.total - tc.active)} inactive</span>` : ''}`
+          ? `<div class="flex items-center gap-3">
+              <button type="button" data-tasks="${escapeHtml(d.email)}" title="Open ${escapeHtml(name)}'s tasks" class="min-w-[4.5rem] text-left text-sm font-semibold text-brand-700 hover:underline num">${fmtNum(tc.active)} active</button>
+              <span class="hidden sm:block w-24 h-1.5 rounded-full bg-[#eeebe4] overflow-hidden" title="Workload: ${fmtNum(tc.active)} of ${fmtNum(maxActive)} (busiest shown)"><span class="block h-full rounded-full" style="width:${Math.round(tc.active / maxActive * 100)}%;background:${inactive ? '#c3c9cf' : '#2ea19e'}"></span></span>
+              ${tc.total > tc.active ? `<span class="text-xs text-slate-500 num">+${fmtNum(tc.total - tc.active)} inactive</span>` : ''}
+            </div>`
           : '<span class="text-xs text-slate-400">No tasks</span>'}
       </td>
       <td class="px-3 py-1.5 text-right whitespace-nowrap">
@@ -3838,10 +3995,11 @@ function renderDoers() {
     Object.assign(state.filters, { tDoer: b.dataset.tasks, tDept: '', tSearch: '', tFreq: '', tFrom: '', tTo: '', tStatus: '' });
     switchView('tasks');
   }));
-  $('#dt-empty-clear')?.addEventListener('click', () => { state.filters.dSearch = ''; state.filters.dStatus = ''; renderDoers(); });
+  $('#dt-empty-clear')?.addEventListener('click', () => { state.filters.dSearch = ''; state.filters.dStatus = ''; state.filters.dDept = ''; renderDoers(); });
 }
 
-// Search box is static markup, so it's wired once (no focus juggling on re-render).
+// Search box and department dropdown are static markup, so they're wired once.
+$('#df-dept').addEventListener('change', (e) => { state.filters.dDept = e.target.value; renderDoers(); });
 {
   const el = $('#df-search');
   let timer;
@@ -3994,12 +4152,12 @@ async function renderHolidays() {
   renderHolidayList();
 }
 
-// Right-hand summary: the planning period, how many holidays fall in it, the
-// next one, and a warning when part of the period has none listed.
+// Summary tiles (planning period, holidays in it, next one, how far the list
+// reaches) and a full-width alert when part of the period has none listed.
 function renderHolidayPlan() {
-  const el = $('#holidays-plan');
   const { fyStart, fyEnd } = state.holidayPlan;
-  el.hidden = !fyStart;
+  const stats = $('#holidays-stats'), alert = $('#holidays-alert');
+  stats.hidden = alert.hidden = !fyStart;
   if (!fyStart) return;
   const today = todayIso();
   const inPlan = state.holidays.filter(h => h.date >= fyStart && h.date <= fyEnd);
@@ -4011,45 +4169,35 @@ function renderHolidayPlan() {
   const gapFrom = !last ? fyStart
     : daysBetweenIso(last, fyEnd) > 90 ? istIso(new Date(Date.parse(last) + 86400000)) : null;
   const republicDay = gapFrom && [gapFrom, fyEnd].map(d => d.slice(0, 4) + '-01-26').find(d => d >= gapFrom && d <= fyEnd);
+  const fy = holidayFy(fyStart);
 
-  el.innerHTML = `
-    <div>
-      <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Planning period</p>
-      <p class="text-base font-semibold text-slate-900 num mt-0.5">${fmtDate(fyStart)} – ${fmtDate(fyEnd)}</p>
-      <p class="text-xs text-slate-500 mt-0.5">Tasks are created for these dates only, so holidays outside them change nothing.</p>
-    </div>
-    <div class="grid grid-cols-2 gap-3">
-      <div class="rounded-xl bg-slate-50 px-3 py-2.5">
-        <p class="text-2xl font-bold text-slate-900 num">${inPlan.length}</p>
-        <p class="text-[11px] text-slate-500">holiday${inPlan.length === 1 ? '' : 's'} in this period</p>
-      </div>
-      <div class="rounded-xl bg-slate-50 px-3 py-2.5" title="Holidays that fall on a Sunday don't count — Sundays are off anyway">
-        <p class="text-2xl font-bold text-slate-900 num">${working}</p>
-        <p class="text-[11px] text-slate-500">on working days</p>
-      </div>
-    </div>
-    <div>
-      <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Next holiday</p>
-      ${next ? `
-        <p class="text-sm font-semibold text-slate-900 mt-0.5">${escapeHtml(next.name || 'Unnamed holiday')}</p>
-        <p class="text-xs text-slate-500 num">${fmtDate(next.date)} · ${weekdayOf(next.date, 'long')} · ${holidayWhen(daysBetweenIso(today, next.date))}</p>`
-      : `<p class="text-sm text-slate-500 mt-0.5">None listed after today</p>`}
-    </div>
-    ${gapFrom ? `
-    <div class="rounded-xl border border-amber-200 bg-amber-50 p-3.5 flex gap-2.5">
-      <span class="material-symbols-outlined text-amber-600 text-[18px] shrink-0">warning</span>
-      <div class="text-xs text-amber-900 leading-relaxed">
-        <p class="font-semibold">Holidays missing for part of the plan</p>
-        <p class="mt-0.5">Nothing is listed from <b class="num">${fmtDate(gapFrom)}</b> to <b class="num">${fmtDate(fyEnd)}</b>, so tasks will be scheduled on any holiday in that stretch${republicDay ? `, including Republic Day (${fmtDate(republicDay)})` : ''}.</p>
-        <button type="button" id="holidays-plan-import" class="mt-2 inline-flex items-center gap-1 font-semibold text-amber-800 hover:text-amber-950 hover:underline">
-          <span class="material-symbols-outlined text-[16px]">upload_file</span>Import holidays
-        </button>
-      </div>
-    </div>` : ''}
-    <p class="flex gap-1.5 text-[11px] text-slate-500 leading-relaxed">
-      <span class="material-symbols-outlined text-[16px] text-slate-400 shrink-0">info</span>
-      Sundays are always off. Removing or moving a past holiday puts tasks back on that day, and they'll show as overdue.
-    </p>`;
+  stats.innerHTML = [
+    statTile({ label: 'Planning period', icon: 'date_range', value: `FY ${fy}–${String(fy + 1).slice(2)}`,
+      sub: `${fmtDate(fyStart)} – ${fmtDate(fyEnd)}`, title: 'Tasks are created for these dates only, so holidays outside them change nothing' }),
+    statTile({ label: 'Holidays in period', icon: 'event_available', value: fmtNum(inPlan.length),
+      sub: inPlan.length - working
+        ? `${fmtNum(working)} give a day off · ${fmtNum(inPlan.length - working)} on Sunday (already off)`
+        : 'All fall on working days',
+      title: 'Only holidays on Monday–Saturday take a day off the schedule; Sundays are off anyway' }),
+    statTile({ label: 'Next holiday', icon: 'upcoming', value: next ? holidayWhen(daysBetweenIso(today, next.date)) : '—',
+      sub: next ? `${escapeHtml(next.name || 'Unnamed')} · ${fmtDate(next.date)}` : 'None listed after today' }),
+    statTile({ label: 'Listed up to', icon: gapFrom ? 'warning' : 'task_alt', value: last ? fmtDate(last) : '—',
+      tone: gapFrom ? 'text-amber-700' : 'text-slate-900',
+      sub: gapFrom ? `Plan runs to ${fmtDate(fyEnd)}` : 'Covers the planning period' }),
+  ].join('');
+
+  alert.innerHTML = gapFrom ? `
+    <div class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3">
+      <span class="material-symbols-outlined text-amber-600 text-[20px] shrink-0">warning</span>
+      <p class="flex-1 text-sm text-amber-900 leading-relaxed">
+        <b>Holidays missing for part of the plan.</b> Nothing is listed from <b class="num">${fmtDate(gapFrom)}</b> to <b class="num">${fmtDate(fyEnd)}</b>,
+        so tasks will be scheduled on any holiday in that stretch${republicDay ? `, including Republic Day (${fmtDate(republicDay)})` : ''}.
+      </p>
+      <button type="button" id="holidays-plan-import" class="shrink-0 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-900 bg-white border border-amber-200 hover:bg-amber-100 px-3 py-1.5 rounded-lg transition">
+        <span class="material-symbols-outlined text-[18px]">upload_file</span>Import holidays
+      </button>
+    </div>` : '';
+  alert.hidden = !gapFrom;
   $('#holidays-plan-import')?.addEventListener('click', () => openHolidayImportModal());
 }
 
@@ -4069,7 +4217,7 @@ function renderHolidayList() {
     const [title, sub] = all.length
       ? ['No upcoming holidays listed', 'Untick “Hide past” to see earlier ones, or add next year’s holidays.']
       : ['No holidays yet', 'Sundays are always off. Add holidays one at a time or import a list.'];
-    $('#holidays-tbody').innerHTML = `<tr><td colspan="3" class="px-5 py-12 text-center">
+    $('#holidays-tbody').innerHTML = `<tr><td colspan="4" class="px-5 py-12 text-center">
       <span class="material-symbols-outlined text-slate-300 text-4xl block mb-2">event_busy</span>
       <p class="text-sm font-semibold text-slate-700">${title}</p>
       <p class="text-xs text-slate-500 mt-1">${sub}</p></td></tr>`;
@@ -4086,7 +4234,7 @@ function renderHolidayList() {
     const from = `${fy}-04-01`, to = `${fy + 1}-03-31`;
     const note = !fyStart ? '' : to < fyStart ? 'Before the planning period' : from > fyEnd ? 'After the planning period' : 'Tasks planned';
     return `
-    <tr><td colspan="3" class="px-4 sm:px-5 py-2 bg-slate-50/80">
+    <tr><td colspan="4" class="px-4 sm:px-5 py-2 bg-slate-50/80">
       <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
         <span class="text-xs font-semibold text-slate-700">FY ${fy}–${String(fy + 1).slice(2)} <span class="font-normal text-slate-500 num">· ${fmtDate(from)} – ${fmtDate(to)} · ${list.length} holiday${list.length === 1 ? '' : 's'}</span></span>
         <span class="text-[11px] whitespace-nowrap ${note === 'Tasks planned' ? 'font-semibold text-brand-700' : 'text-slate-500'}">${note}</span>
@@ -4099,17 +4247,31 @@ function renderHolidayList() {
       const days = daysBetweenIso(today, h.date);
       const tags = (isNext ? tagHtml(days < 2 ? holidayWhen(days) : `Next · in ${days} days`, 'bg-brand-100 text-brand-700') : '')
         + (sunday ? tagHtml('Sunday · already off', 'bg-slate-100 text-slate-600', 'Sundays are always off, so this entry changes nothing') : '');
+      const status = isNext ? tagHtml(days < 2 ? holidayWhen(days) : `Next · in ${days} days`, 'bg-brand-100 text-brand-700')
+        : past ? '<span class="text-xs text-slate-400">Passed</span>'
+        : `<span class="text-xs text-slate-600 num">In ${days} days</span>`;
       return `
-      <tr class="hover:bg-slate-50 transition ${isNext ? 'bg-brand-50/60' : ''}">
-        <td class="pl-4 pr-2 sm:px-5 py-3 whitespace-nowrap">
-          <span class="font-medium num ${muted ? 'text-slate-500' : 'text-slate-900'}">${fmtDate(h.date)}</span>
-          <span class="block sm:inline sm:ml-1.5 text-xs ${muted ? 'text-slate-400' : 'text-slate-500'}">${weekdayOf(h.date)}</span>
+      <tr class="${isNext ? 'bg-brand-50/60' : ''}">
+        <td class="pl-4 pr-2 sm:px-5 py-2.5 whitespace-nowrap">
+          <div class="flex items-center gap-3">
+            <span class="cal-tile ${isNext ? 'is-next' : muted ? 'is-muted' : ''}" aria-hidden="true">
+              <span class="cal-m">${new Date(h.date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }).toUpperCase()}</span>
+              <span class="cal-d num">${+h.date.slice(8, 10)}</span>
+            </span>
+            <span class="leading-tight">
+              <span class="block font-medium num ${muted ? 'text-slate-500' : 'text-slate-900'}">${fmtDate(h.date)}</span>
+              <span class="block text-xs ${muted ? 'text-slate-400' : 'text-slate-500'}">${weekdayOf(h.date, 'long')}</span>
+            </span>
+          </div>
         </td>
         <td class="px-2 sm:px-5 py-3">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             ${h.name ? `<span class="${muted ? 'text-slate-500' : 'text-slate-800 font-medium'}">${escapeHtml(h.name)}</span>` : '<span class="italic text-slate-400">Unnamed</span>'}
-            ${tags}
+            <span class="md:hidden contents">${tags}</span>
           </div>
+        </td>
+        <td class="px-2 sm:px-5 py-3 hidden md:table-cell">
+          <div class="flex flex-wrap items-center gap-1.5">${status}${sunday ? tagHtml('Sunday · already off', 'bg-slate-100 text-slate-600', 'Sundays are always off, so this entry changes nothing') : ''}</div>
         </td>
         <td class="px-1 sm:px-3 py-1.5 whitespace-nowrap text-right">
           ${iconBtn('edit', 'Edit', `data-edit="${h.id}"`, { aria: `Edit ${label}` })}
@@ -4352,7 +4514,7 @@ function openHolidayImportModal() {
     $('#hi-preview').innerHTML = `
       <div class="text-[11px] text-slate-500 mb-1.5">${count('new')} new · ${count('rename')} rename${skipped ? ` · ${skipped} skipped` : ''}</div>
       <div class="border border-slate-100 rounded-xl overflow-auto max-h-52">
-        <table class="min-w-full text-xs"><tbody class="divide-y divide-slate-100">${rows.map(r => {
+        <table class="data-table min-w-full text-xs"><tbody>${rows.map(r => {
           const [label, cls] = HOLIDAY_IMPORT_STATUS[r.status];
           const cells = r.status === 'invalid'
             ? `<td class="px-3 py-1.5 text-slate-400 whitespace-nowrap">Line ${r.line}</td>
