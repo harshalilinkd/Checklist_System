@@ -5,9 +5,10 @@ types.setTypeParser(1082, v => v);
 
 // Pool sizing:
 //   - Local / Render (long-lived): default 5, shares Supabase's 60-conn cap.
-//   - Vercel serverless: each cold start creates a new pool, so cap at 1
-//     to avoid spawning hundreds of connections under load.
-const defaultPoolMax = process.env.VERCEL ? 1 : 5;
+//   - Vercel serverless: each cold start creates a new pool, so keep it small
+//     — but 3, not 1: with 1 the bootstrap's doers/tasks/master queries and
+//     the dashboard's two queries queued behind each other on every load.
+const defaultPoolMax = process.env.VERCEL ? 3 : 5;
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false },

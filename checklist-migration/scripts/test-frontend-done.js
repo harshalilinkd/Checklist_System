@@ -65,7 +65,7 @@ function sandbox({ now, getSessionTok = null, refreshTok = null, server, store =
     fetch: async (url, opts) => { calls.fetch.push({ url, opts, body: JSON.parse(opts.body || '{}') }); return server(url, opts); },
     localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
     API_BASE: '',
-    showTopLoader() {}, hideTopLoader() {}, renderMaster() {},
+    showTopLoader() {}, hideTopLoader() {}, beginBusy() {}, endBusy() {}, renderMaster() {}, invalidateDash() {},
     logout() { calls.logout++; },
     toast(m, k) { calls.toasts.push([k, m]); },
     stickyToast(m) { calls.sticky.push(m); },

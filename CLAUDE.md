@@ -93,7 +93,8 @@ The stored column only ever holds `'Done'` or `'Scheduled'` — **never** test `
 - **DB trigger `trg_master_protect_done`** (in `001_schema.sql`) refuses any UPDATE that takes a Done row back to a non-Done status or nulls its `actual_date` — from any writer. Admin corrections to `actual_date` are allowed; archiving/deleting rows is unaffected.
 - **`POST /api/master/:key/done` is idempotent** ([backend/lib/mark-done.js](backend/lib/mark-done.js)): it only updates rows that aren't Done yet, so a retry/replay can never move an existing `actual_date`. Optional `actual_date` body field: never in the future; non-admins at most 3 days back.
 - **Frontend `api()` resolves a fresh token on every call** (`getSession()`, plus one `refreshSession()` + retry on 401). The original "marked Done, shows Delayed next day" bug was `api()` reusing the 1-hour login-time token → 401 → `logout()` → click reverted.
-- **Failed clicks are queued** in `localStorage` (`pendingDone`, `{key, date}`) and replayed on login / Sync / reconnect / tab focus **with the click date**, so an on-time click stays on time.
+- **Failed clicks are queued** in `localStorage` (`pendingDone`, `{key, date}`) and replayed on login / Sync / reconnect / tab focus **with the click date**, so an on-time click stays on time. `applyPendingDone()` also shows queued clicks as Done in freshly loaded data, so a ticked task never flashes back to "Delayed" while its save is still waiting to replay.
+- **Loading feedback.** `api()` drives a "Loading…" pill (`#loader-pill`, `beginBusy`/`endBusy`) shown only when a request takes > 300 ms. `loadDashSummary()` uses a request sequence number so only the newest response updates the Dashboard.
 
 ### Recurrence expansion
 
@@ -112,7 +113,7 @@ This is why the date range matters: anything outside the window won't be in `sta
 
 **The Dashboard does NOT compute from `state.master`.** It used to, which made On-Time % read 100% for doers whose late work was older than 10 days. Its KPIs, department bars, donut and "Late & overdue by doer" list now come from `GET /api/dashboard/summary?from=&to=` (admin-only, per-doer counts aggregated in SQL over master + archive, so any period is exact). The period defaults to the **current calendar month** (`state.filters.dashFrom/dashTo = ''` means default) — the same default as the Scorecard. Doer/Department filters are applied client-side to the per-doer summary rows; a period change refetches. `switchView('dashboard')` (also used by Sync) always refetches.
 
-The summary also returns `previous: { from, to, doers }` for the comparison window from `lib/perf.js previousPeriod()` (previous calendar month for a whole-month period, else the same number of days before) — the Scorecard's `previousMonth` uses the same rule. Dashboard UI rules: no "LIVE"/"real-time" claims — the header shows **"Data as of <load time>"**; On-Time % and Completion % are coloured against `TARGET_PCT` (90, a single frontend constant — green ≥ target, amber within 15 pts, red below); status dots only on tiles that carry a judgement; departments sort **lowest on-time % first** (top 5 + "Show all"), "Late & overdue by doer" sits above the fold; no nested scroll boxes (rows with negative margins inside `overflow-*` produced a stray horizontal scrollbar).
+The summary also returns `previous: { from, to, doers }` for the comparison window from `lib/perf.js previousPeriod()` (previous calendar month for a whole-month period, else the same number of days before) — the Scorecard's `previousMonth` uses the same rule. Dashboard UI rules: four tiles, no number repeated as its own KPI: **On time** (on time ÷ due), **Delayed** (rows: done late + not done — they add up to it; separate "Done late"/"Not done" tiles were removed as duplicates), **Delayed days** (per person per day from the summary's `work_days`/`clean_days`/`delayed_days`/`delayed_dates`: a day is delayed if any task was late or not done, clean if every due task was on time; single doer shows the dates — the Scorecard computes the same from `dailyBreakdown` via `dayStats()`), **Open tasks** (due today pending + past due not done — never completed tasks; each row drills into Master Checklist). Every tile uses `kpiTile({ rows })` = label row, big value, the same number of label/number rows, footer pinned with `mt-auto` so they align. no "LIVE"/"real-time" claims — the header shows **"Data as of <load time>"**; On-Time % and Completion % are coloured against `TARGET_PCT` (90, a single frontend constant — green ≥ target, amber within 15 pts, red below); status dots only on tiles that carry a judgement; departments sort **lowest on-time % first** (top 5 + "Show all"), "Late & overdue by doer" sits above the fold; no nested scroll boxes (rows with negative margins inside `overflow-*` produced a stray horizontal scrollbar).
 
 ### Caching
 
@@ -121,6 +122,8 @@ LRU caches in [backend/cache.js](backend/cache.js):
 - `refCache` — 6h TTL for `doers` and `tasks` lists (small, change rarely)
 
 Invalidation is **eager and broad**: any mutation invalidates the entire master cache via `invalidateMaster()`. Don't try to be clever about partial invalidation — the caches are small and the recompute is cheap.
+
+**On Vercel the caches are OFF** (`CACHING = !process.env.VERCEL` in `cache.js`). Several function instances run at once and `invalidateMaster()` only clears the instance that handled the write, so another instance kept serving a just-completed task as not done for up to 60 s — users saw "marked Done, shows Delayed again" after Sync — and task/doer edits for up to 6 h. Never re-enable in-memory caching of mutable data on serverless; it is only safe in one long-lived process (local / Render).
 
 ### Auth
 
@@ -194,7 +197,7 @@ The grade pill in the doer header has a native tooltip showing the scale on hove
 - "View Scorecard →" pill (appears in Dashboard filter footer when a doer is selected)
 - "Open Dashboard →" pill (appears in Scorecard preset row when a doer is selected)
 
-**One period control.** The Scorecard period is set only in the top filter bar (Month select with ‹ › arrows, From/To, Quick presets); the heatmap just shows it. `shiftScorecardPeriod()` steps a whole calendar month to the whole adjacent month (the old `setMonth()` version turned Dec 1–31 into Nov 1 – Dec 1). Trend and weekday bars use a true 0–100% scale with a dashed `TARGET_PCT` line and the same target colour bands as the Dashboard.
+**One period control.** The Scorecard period is set only in the top filter bar (Period select with ‹ › arrows — quick ranges + months + "Custom dates" — plus From/To and the Quick buttons on desktop); the heatmap just shows it. `shiftScorecardPeriod()` steps a whole calendar month to the whole adjacent month (the old `setMonth()` version turned Dec 1–31 into Nov 1 – Dec 1). Trend and weekday bars use a true 0–100% scale with a dashed `TARGET_PCT` line and the same target colour bands as the Dashboard.
 
 **Stale tabs.** `/api/health` returns `version` (`VERCEL_GIT_COMMIT_SHA` / `VERCEL_DEPLOYMENT_ID`, null locally). `checkAppVersion()` records it at page load and re-checks every 10 min and on tab focus; a change shows the "new version available — Reload" banner. Without this, tabs left open keep running pre-deploy code against the new API.
 
@@ -245,11 +248,23 @@ All views render from `state.*` in memory. The only network calls are:
 
 `frontend/app.js` and `frontend/styles.css` are legacy from before the single-file rewrite — `index.html` does not reference them.
 
+### Phone / tablet layout
+
+The phone rules live in one `@media (max-width: 767px)` block at the end of the `<style>` in `index.html`; everything else is Tailwind `sm:/md:/lg:/xl:` classes. Check new UI at **375px** (phone), **820px** (tablet), **1280px** and **1500px**.
+
+- **Tables → stacked cards.** Add `m-cards` to the `<table>` and `table-scroll` to its scroll wrapper, then tag every cell with `data-col`. `main` is the title, and `action` holds the buttons; together they make line 1. `who` is the doer, on a full-width line 2. `meta` cells are small details that flow on the last line. A zero-height `tr::after` forces the break after line 1. `td[data-empty]` is skipped on phones. A table without tags breaks on phones, because cells get squeezed beside the buttons.
+- **Filters.** Master and Tasks filter cards use `filters-collapsible` + `filters-body` plus a `[data-filter-toggle]` button. `setFilterCount()` shows "N active" on the collapsed bar.
+- **Period on phones = one dropdown.** The Dashboard (`#df-period`) and Scorecard (`#sc-month`) Quick buttons are desktop-only. Phones get a Period select, and From/To appear there only for a custom range or after picking "Custom dates" (`state.dash.customDates` / `state.scorecard.customDates`, which presets, Clear and ‹ › reset).
+- **Tiles.** Tile grids are `grid-cols-2` + `tile-grid` on phones, so an odd last tile spans the full row. `kpiTile` / `statTile` footers and sub-lines wrap to 2 lines (`line-clamp-2`) instead of ending in "…". Keep row labels short (≈12 characters) so they fit a half-width tile.
+- **Nav.** Below `md` there is a bottom tab bar with `short` labels (Home / Checklist / Scores). From `md` to `lg` the top nav is icons only. From `lg` to `xl` it uses the short labels, and from `xl` the full ones. The email beside the avatar shows only from `2xl`, and the avatar's tooltip has it otherwise.
+
 ### Database connection
 
 `DATABASE_URL` must point at the **transaction pooler** (`aws-1-ap-southeast-1.pooler.supabase.com:6543`), not the direct `db.<ref>.supabase.co` host — the direct host is IPv6-only and won't resolve on most networks. Password's `@` must be URL-encoded as `%40`. See [render-deployment.md](render-deployment.md) for the canonical setup.
 
-Pool is small by default (`max: 5`) because Supabase free tier shares 60 connections across all clients. Configurable via `PG_POOL_MAX`.
+Pool is small by default (`max: 5`; `3` on Vercel so a request's queries can run in parallel) because Supabase free tier shares 60 connections across all clients. Configurable via `PG_POOL_MAX`.
+
+**Latency.** `vercel.json` pins functions to `"regions": ["sin1"]` (Singapore), next to the Supabase project (ap-southeast-1). Without it Vercel ran them in `iad1` (Washington DC), so every Supabase Auth check and every query crossed the Pacific (~230 ms each) on every request from India. Large `/api` JSON responses are gzipped by `lib/compress-json.js` (bootstrap: ~2.4 MB → ~360 KB).
 
 `pg` is configured to return `DATE` columns as `'YYYY-MM-DD'` strings rather than JS `Date` objects — see the `types.setTypeParser(1082, v => v)` call in [backend/db.js](backend/db.js). When writing new queries, expect strings.
 

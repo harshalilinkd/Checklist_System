@@ -50,6 +50,7 @@ app.use(cors({
   credentials: true,
 }));
 app.use(express.json({ limit: '1mb' }));
+app.use('/api', require('./lib/compress-json').compressJson);
 
 // Request logger
 app.use((req, res, next) => {

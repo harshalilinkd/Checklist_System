@@ -301,6 +301,35 @@
     /* Reduce font scale for print */
     html { font-size: 11pt; }
   }
+
+  /* ─── Phone layout (< 768px) ─────────────────────────────────────────
+     Tables become stacked cards (no sideways scrolling, so the Done / edit
+     buttons are always on screen), filter panels collapse behind a
+     "Filters" button, and lone last tiles span the full row. */
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  @media (max-width: 767px) {
+    .page-icon { display: none; }
+    .m-cards thead { display: none; }
+    .m-cards, .m-cards tbody { display: block; width: 100%; }
+    .m-cards tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px;
+                  padding: 11px 14px; border-bottom: 1px solid #f1f0ec; }
+    /* zero-height full-width break: line 1 is always just the name + buttons,
+       so details never squeeze in beside them */
+    .m-cards tr::after { content: ''; order: 2; flex: 0 0 100%; height: 0; }
+    .m-cards td { display: block; padding: 0 !important; min-width: 0 !important; border: 0 !important; }
+    .m-cards td[colspan] { flex: 1 1 100%; padding: 28px 0 !important; }
+    .m-cards [data-col="main"]   { order: 1; flex: 1 1 0; white-space: normal !important; }
+    .m-cards [data-col="action"] { order: 2; flex: 0 0 auto; text-align: right; }
+    .m-cards [data-col="who"]    { order: 3; flex: 1 1 100%; margin-top: 4px; }
+    .m-cards [data-col="meta"]   { order: 4; flex: 0 0 auto; font-size: 12px; margin-top: 4px; }
+    .m-cards [data-col="who"] .text-sm { font-size: 12px; }
+    .m-cards td[data-empty] { display: none; }
+    .table-scroll { max-height: none !important; overflow: visible !important; }
+    .filters-collapsible:not(.open) > .filters-body { display: none !important; }
+    .filters-collapsible.open > .filters-body { margin-top: 10px; }
+    .tile-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  }
 </style>
 </head>
 
@@ -414,7 +443,7 @@
 
         <div class="flex items-center gap-2.5">
           <div class="h-8 w-8 rounded-full bg-gradient-to-br from-brand-300 to-brand grid place-items-center text-white text-xs font-semibold" id="user-initials">--</div>
-          <div class="leading-tight hidden md:block">
+          <div class="leading-tight hidden 2xl:block">
             <div class="text-xs font-semibold text-slate-800" id="user-email">—</div>
             <div class="text-[10px] uppercase tracking-widest text-slate-400" id="user-role">—</div>
           </div>
@@ -457,7 +486,7 @@
       </div>
 
       <!-- KPI Grid -->
-      <div id="kpi-grid" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 stagger">
+      <div id="kpi-grid" class="tile-grid grid grid-cols-2 xl:grid-cols-4 gap-2.5 md:gap-3 stagger">
         <!-- KPI tiles injected by renderDashboard() -->
       </div>
 
@@ -467,12 +496,12 @@
            tiles). -->
 
       <!-- Late & overdue by doer -->
-      <div id="dash-attention-card" class="bg-white border border-slate-100 rounded-[20px] p-6 shadow-card">
-        <div class="flex items-start justify-between mb-4 gap-4">
+      <div id="dash-attention-card" class="bg-white border border-slate-100 rounded-[20px] p-4 md:p-6 shadow-card">
+        <div class="flex flex-wrap items-start justify-between mb-3 md:mb-4 gap-x-4 gap-y-2">
           <div>
             <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-500">Needs attention</p>
             <h3 class="text-lg font-bold text-slate-900 mt-0.5">Who has delayed tasks</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Most delayed first · click a name to see their scorecard</p>
+            <p class="hidden sm:block text-xs text-slate-500 mt-0.5">Most delayed first · click a name to see their scorecard</p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <span id="leaderboard-count" class="text-[11px] text-slate-500 uppercase tracking-widest">—</span>
@@ -488,7 +517,7 @@
       </div>
 
       <!-- Status breakdown: donut · legend · completed / open, side by side -->
-      <div class="bg-white border border-slate-100 rounded-[20px] p-6 shadow-card">
+      <div class="bg-white border border-slate-100 rounded-[20px] p-4 md:p-6 shadow-card">
         <div class="mb-4">
           <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-500">Breakdown</p>
           <h3 class="text-lg font-bold text-slate-900 mt-0.5">Where the tasks stand</h3>
@@ -514,12 +543,12 @@
       </div>
 
       <!-- Department-wise performance (lowest on-time first) -->
-      <div id="dash-dept-card" class="bg-white border border-slate-100 rounded-[20px] p-6 shadow-card">
-        <div class="flex items-start justify-between mb-4 gap-4">
+      <div id="dash-dept-card" class="bg-white border border-slate-100 rounded-[20px] p-4 md:p-6 shadow-card">
+        <div class="flex flex-wrap items-start justify-between mb-3 md:mb-4 gap-x-4 gap-y-2">
           <div>
             <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-500">By department</p>
             <h3 class="text-lg font-bold text-slate-900 mt-0.5">Department performance</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Lowest on-time first · colour shows on-time against the target</p>
+            <p class="hidden sm:block text-xs text-slate-500 mt-0.5">Lowest on-time first · colour shows on-time against the target</p>
           </div>
           <div class="flex items-center gap-3 shrink-0">
             <div class="text-right">
@@ -554,19 +583,23 @@
           <span class="page-icon"><span class="material-symbols-outlined">fact_check</span></span>
           <div class="min-w-0">
             <h2 class="text-2xl md:text-[26px] font-bold tracking-tight leading-tight">Master Checklist</h2>
-            <p class="text-sm text-slate-500 mt-0.5">Every scheduled task. Mark today's work done here.</p>
+            <p class="hidden sm:block text-sm text-slate-500 mt-0.5">Every scheduled task. Mark today's work done here.</p>
           </div>
         </div>
 
       <!-- Filter bar — relative z-20 so combobox dropdowns render ABOVE the KPI cards below it -->
-      <div class="bg-white border border-slate-200/70 rounded-xl p-3 shadow-card relative z-20">
-        <div id="master-filters" class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-x-2 gap-y-2">
+      <div class="filters-collapsible bg-white border border-slate-200/70 rounded-xl p-3 shadow-card relative z-20">
+        <button type="button" data-filter-toggle aria-expanded="false" class="md:hidden w-full flex items-center justify-between gap-2 text-sm font-semibold text-slate-700">
+          <span class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-slate-400">tune</span>Filters<span class="filter-count text-xs font-semibold text-brand-700"></span></span>
+          <span class="material-symbols-outlined text-[20px] text-slate-400" data-filter-icon>expand_more</span>
+        </button>
+        <div id="master-filters" class="filters-body grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-x-2 gap-y-2">
           <!-- filters injected -->
         </div>
       </div>
 
       <!-- KPI cards -->
-      <div id="master-kpis" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div id="master-kpis" class="tile-grid grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-3">
         <!-- KPI cards injected -->
       </div>
 
@@ -576,8 +609,8 @@
           <span id="master-count" class="text-xs font-semibold text-slate-600">— tasks</span>
           <span id="window-label" class="text-[11px] text-slate-500"></span>
         </div>
-        <div class="overflow-auto max-h-[70vh]">
-          <table class="data-table min-w-full text-sm">
+        <div class="table-scroll overflow-auto max-h-[70vh]">
+          <table class="data-table m-cards min-w-full text-sm">
             <thead class="sticky-head" id="master-thead">
               <!-- rendered by JS so headers can carry sort affordances -->
             </thead>
@@ -591,26 +624,30 @@
 
     <!-- ═════════════════════ TASKS VIEW ═════════════════════ -->
     <section id="view-tasks" hidden class="space-y-3">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3.5 min-w-0">
           <span class="page-icon"><span class="material-symbols-outlined">task</span></span>
           <div class="min-w-0">
             <h2 class="text-2xl md:text-[26px] font-bold tracking-tight leading-tight">Tasks</h2>
-            <p class="text-sm text-slate-500 mt-0.5">Recurring task definitions. Editing a task reschedules its pending dates.</p>
+            <p class="hidden sm:block text-sm text-slate-500 mt-0.5">Recurring task definitions. Editing a task reschedules its pending dates.</p>
           </div>
         </div>
-        <button id="task-add-btn" class="self-start sm:self-auto flex items-center gap-1.5 bg-brand hover:bg-brand-700 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition shadow-sm">
+        <button id="task-add-btn" class="shrink-0 flex items-center gap-1.5 bg-brand hover:bg-brand-700 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition shadow-sm">
           <span class="material-symbols-outlined text-[18px]">add_circle</span>
           <span>New task</span>
         </button>
       </div>
 
       <!-- Summary tiles (renderTasks) -->
-      <div id="tasks-stats" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
+      <div id="tasks-stats" class="tile-grid grid grid-cols-2 lg:grid-cols-5 gap-2.5 md:gap-3"></div>
 
       <!-- Filter bar — z-20 so the task combobox list renders above the table -->
-      <div class="bg-white border border-slate-200/70 rounded-xl p-3 shadow-card relative z-20">
-        <div id="tasks-filters" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-x-2 gap-y-2"></div>
+      <div class="filters-collapsible bg-white border border-slate-200/70 rounded-xl p-3 shadow-card relative z-20">
+        <button type="button" data-filter-toggle aria-expanded="false" class="md:hidden w-full flex items-center justify-between gap-2 text-sm font-semibold text-slate-700">
+          <span class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-slate-400">tune</span>Filters<span class="filter-count text-xs font-semibold text-brand-700"></span></span>
+          <span class="material-symbols-outlined text-[20px] text-slate-400" data-filter-icon>expand_more</span>
+        </button>
+        <div id="tasks-filters" class="filters-body grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-x-2 gap-y-2"></div>
       </div>
 
       <div class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[20px] shadow-card overflow-hidden">
@@ -618,8 +655,8 @@
           <span id="tasks-count" class="text-xs font-semibold text-slate-600">— tasks</span>
           <div id="tasks-status"></div>
         </div>
-        <div class="overflow-auto max-h-[70vh]">
-          <table class="data-table min-w-full text-sm">
+        <div class="table-scroll overflow-auto max-h-[70vh]">
+          <table class="data-table m-cards min-w-full text-sm">
             <thead class="sticky-head">
               <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <th class="text-left px-4 py-2.5">Task</th>
@@ -637,9 +674,9 @@
 
     <!-- ═════════════════════ SCORECARD VIEW ═════════════════════ -->
     <section id="view-scorecard" hidden class="space-y-4">
-      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
-        <div>
-          <div class="flex items-center gap-2">
+      <div class="flex items-end justify-between gap-3">
+        <div class="min-w-0">
+          <div class="hidden sm:flex items-center gap-2">
             <p class="text-[10px] font-semibold uppercase tracking-widest text-brand-500">Performance</p>
             <span class="h-1 w-1 rounded-full bg-slate-300"></span>
             <p class="text-[11px] text-slate-500">Per-doer performance report</p>
@@ -648,18 +685,18 @@
         </div>
         <div class="flex items-center gap-2">
           <button id="sc-print" class="flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold px-3 py-2 rounded-xl transition shadow-sm">
-            <span class="material-symbols-outlined text-[16px]">print</span><span>Print</span>
+            <span class="material-symbols-outlined text-[16px]">print</span><span class="hidden sm:inline">Print</span>
           </button>
           <button id="sc-export" class="flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold px-3 py-2 rounded-xl transition shadow-sm">
-            <span class="material-symbols-outlined text-[16px]">download</span><span>Export CSV</span>
+            <span class="material-symbols-outlined text-[16px]">download</span><span class="hidden sm:inline">Export CSV</span>
           </button>
         </div>
       </div>
 
       <!-- Doer + period picker -->
       <div class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-2xl p-3 shadow-card">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3" id="sc-controls"></div>
-        <div class="mt-3 flex flex-wrap items-center gap-2" id="sc-presets"></div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3" id="sc-controls"></div>
+        <div class="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="sc-presets"></div>
       </div>
 
       <!-- Scorecard body -->
@@ -670,22 +707,22 @@
 
     <!-- ═════════════════════ DOERS VIEW ═════════════════════ -->
     <section id="view-doers" hidden class="space-y-3">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3.5 min-w-0">
           <span class="page-icon"><span class="material-symbols-outlined">group</span></span>
           <div class="min-w-0">
             <h2 class="text-2xl md:text-[26px] font-bold tracking-tight leading-tight">Doers</h2>
-            <p class="text-sm text-slate-500 mt-0.5">People who receive tasks. Each doer can sign in to tick off their own work.</p>
+            <p class="hidden sm:block text-sm text-slate-500 mt-0.5">People who receive tasks. Each doer can sign in to tick off their own work.</p>
           </div>
         </div>
-        <button id="doer-add-btn" class="self-start sm:self-auto flex items-center gap-1.5 bg-brand hover:bg-brand-700 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition shadow-sm">
+        <button id="doer-add-btn" class="shrink-0 flex items-center gap-1.5 bg-brand hover:bg-brand-700 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition shadow-sm">
           <span class="material-symbols-outlined text-[18px]">person_add</span>
           <span>New doer</span>
         </button>
       </div>
 
       <!-- Summary tiles (renderDoers) -->
-      <div id="doers-stats" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      <div id="doers-stats" class="tile-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-3"></div>
 
       <div class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[20px] shadow-card overflow-hidden">
         <!-- Toolbar: search (static, so typing never loses focus) + status switch -->
@@ -703,8 +740,8 @@
           </div>
           <div id="doers-status"></div>
         </div>
-        <div class="overflow-auto max-h-[70vh]">
-          <table class="data-table min-w-full text-sm">
+        <div class="table-scroll overflow-auto max-h-[70vh]">
+          <table class="data-table m-cards min-w-full text-sm">
             <thead class="sticky-head">
               <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <th class="text-left px-4 py-2.5">Doer</th>
@@ -720,28 +757,28 @@
     </section>
 
     <section id="view-holidays" hidden class="space-y-3">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3.5 min-w-0">
           <span class="page-icon"><span class="material-symbols-outlined">event_available</span></span>
           <div class="min-w-0">
             <h2 class="text-2xl md:text-[26px] font-bold tracking-tight leading-tight">Holidays</h2>
-            <p class="text-sm text-slate-500 mt-0.5">No tasks are scheduled on these days. Sundays are always off, so there's no need to list them.</p>
+            <p class="hidden sm:block text-sm text-slate-500 mt-0.5">No tasks are scheduled on these days. Sundays are always off, so there's no need to list them.</p>
           </div>
         </div>
         <div class="flex items-center gap-2">
           <button id="holiday-import-btn" class="flex items-center gap-1.5 text-sm font-semibold text-slate-600 bg-white hover:text-brand hover:border-brand-200 hover:bg-brand-50/50 border border-slate-200 px-3.5 py-2 rounded-xl transition shadow-sm">
             <span class="material-symbols-outlined text-[18px]">upload_file</span>
-            <span>Import</span>
+            <span class="hidden sm:inline">Import</span>
           </button>
           <button id="holiday-add-btn" class="flex items-center gap-1.5 bg-brand hover:bg-brand-700 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition shadow-sm">
             <span class="material-symbols-outlined text-[18px]">event_available</span>
-            <span>New holiday</span>
+            <span class="sm:hidden">New</span><span class="hidden sm:inline">New holiday</span>
           </button>
         </div>
       </div>
 
       <!-- Summary tiles + coverage alert (renderHolidayPlan), then the list -->
-      <div id="holidays-stats" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      <div id="holidays-stats" class="tile-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-3"></div>
       <div id="holidays-alert"></div>
 
       <div class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[20px] shadow-card overflow-hidden">
@@ -786,6 +823,12 @@
   <span class="material-symbols-outlined text-[18px]">system_update_alt</span>
   <span>A new version of Checklist System is available.</span>
   <button id="update-reload" class="bg-white text-slate-900 font-semibold text-xs px-3 py-1.5 rounded-lg hover:bg-slate-100 transition">Reload</button>
+</div>
+<!-- "Loading…" pill: shown while a server request takes longer than a moment
+     (beginBusy / endBusy in api()). The 4px top bar alone went unnoticed. -->
+<div id="loader-pill" hidden role="status" aria-live="polite" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2.5 bg-slate-900 text-white text-sm font-medium pl-3 pr-4 py-2 rounded-full shadow-lift pointer-events-none">
+  <span class="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin"></span>
+  <span id="loader-pill-label">Loading…</span>
 </div>
 
 <!-- ────────────────────────────────────────────────────────────────────────
@@ -981,16 +1024,53 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 $('#update-reload').addEventListener('click', () => location.reload());
 
 // ─── API ──────────────────────────────────────────────────────────────
+// Phone filter panels (.filters-collapsible): the "Filters" button opens and
+// closes the fields; its badge shows how many filters are active.
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-filter-toggle]');
+  if (!btn) return;
+  const card = btn.closest('.filters-collapsible');
+  const open = card.classList.toggle('open');
+  btn.setAttribute('aria-expanded', String(open));
+  btn.querySelector('[data-filter-icon]').textContent = open ? 'expand_less' : 'expand_more';
+});
+function setFilterCount(filtersEl, n) {
+  const badge = filtersEl?.closest('.filters-collapsible')?.querySelector('.filter-count');
+  if (badge) badge.textContent = n ? ` · ${n} active` : '';
+}
+
+// Visible "Loading…" pill for real server requests. Appears only when a
+// request takes longer than 300 ms (quick calls don't flicker) and stays
+// until the last running request finishes.
+let _busy = 0, _busyTimer = null;
+function beginBusy(label) {
+  _busy++;
+  $('#loader-pill-label').textContent = label;
+  if (_busy === 1 && !_busyTimer) {
+    _busyTimer = setTimeout(() => { _busyTimer = null; if (_busy > 0) $('#loader-pill').hidden = false; }, 300);
+  }
+}
+function endBusy() {
+  _busy = Math.max(0, _busy - 1);
+  if (_busy === 0) {
+    clearTimeout(_busyTimer); _busyTimer = null;
+    $('#loader-pill').hidden = true;
+  }
+}
+
 async function api(path, opts = {}) {
   // Friendly label based on path
-  const label = path.includes('/bootstrap') ? 'Syncing data…'
-              : path.includes('/scorecard') ? 'Loading scorecard…'
-              : path.includes('/done')      ? 'Saving…'
-              : path.includes('/tasks')     ? 'Updating tasks…'
-              : path.includes('/doers')     ? 'Updating doers…'
-              : path.includes('/admin')     ? 'Running admin task…'
-              :                                'Loading…';
+  const label = path.includes('/bootstrap')    ? 'Loading your checklist…'
+              : path.includes('/scorecard')    ? 'Loading scorecard…'
+              : path.includes('/dashboard')    ? 'Loading dashboard…'
+              : path.includes('/done')         ? 'Saving…'
+              : path.includes('/master/range') ? 'Loading tasks…'
+              : path.includes('/tasks')        ? 'Updating tasks…'
+              : path.includes('/doers')        ? 'Updating doers…'
+              : path.includes('/admin')        ? 'Running admin task…'
+              :                                  'Loading…';
   showTopLoader(label);
+  beginBusy(label);
   try {
     // Always resolve a *fresh* token: getSession() refreshes an access token
     // that's at/near expiry using the long-lived refresh token. Fall back to
@@ -1030,6 +1110,7 @@ async function api(path, opts = {}) {
     return body;
   } finally {
     hideTopLoader();
+    endBusy();
   }
 }
 
@@ -1103,7 +1184,7 @@ async function afterLogin() {
     state.user = boot.user;
     state.doers = boot.doers || [];
     state.tasks = boot.tasks || [];
-    state.master = boot.masterWindow?.rows || [];
+    state.master = applyPendingDone(boot.masterWindow?.rows || []);
 
     paintUserHeader();
     renderTabs();
@@ -1217,6 +1298,7 @@ function paintUserHeader() {
   $('#user-email').textContent = u.email || '—';
   $('#user-role').textContent = u.isAdmin ? 'Administrator' : 'Member';
   $('#user-initials').textContent = initials(u.email);
+  $('#user-initials').title = `${u.email || ''} · ${u.isAdmin ? 'Administrator' : 'Member'}`;
 }
 
 // ─── Skeletons ────────────────────────────────────────────────────────
@@ -1243,9 +1325,9 @@ function paintAllSkeletons() {
 // ─── Tabs / Router ────────────────────────────────────────────────────
 function renderTabs() {
   const allTabs = [
-    { id: 'dashboard', label: 'Dashboard',        icon: 'space_dashboard',   adminOnly: true  },
-    { id: 'master',    label: 'Master Checklist', icon: 'fact_check',        adminOnly: false },
-    { id: 'scorecard', label: 'Scorecards',       icon: 'workspace_premium', adminOnly: true  },
+    { id: 'dashboard', label: 'Dashboard',        short: 'Home',      icon: 'space_dashboard',   adminOnly: true  },
+    { id: 'master',    label: 'Master Checklist', short: 'Checklist', icon: 'fact_check',        adminOnly: false },
+    { id: 'scorecard', label: 'Scorecards',       short: 'Scores',    icon: 'workspace_premium', adminOnly: true  },
     { id: 'tasks',     label: 'Tasks',            icon: 'task',              adminOnly: true  },
     { id: 'doers',     label: 'Doers',            icon: 'group',             adminOnly: true  },
     { id: 'holidays',  label: 'Holidays',         icon: 'event_available',   adminOnly: true  },
@@ -1255,9 +1337,10 @@ function renderTabs() {
 
   // Desktop horizontal tabs
   $('#tabs').innerHTML = tabs.map(t => `
-    <button data-view="${t.id}" class="relative flex items-center gap-1.5 text-sm font-medium px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition ${state.activeView === t.id ? 'tab-active' : ''}">
+    <button data-view="${t.id}" title="${t.label}" class="relative flex items-center gap-1.5 whitespace-nowrap text-sm font-medium px-2.5 xl:px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition ${state.activeView === t.id ? 'tab-active' : ''}">
       <span class="material-symbols-outlined text-[18px]">${t.icon}</span>
-      <span>${t.label}</span>
+      <span class="hidden lg:inline xl:hidden">${t.short || t.label}</span>
+      <span class="hidden xl:inline">${t.label}</span>
     </button>
   `).join('');
 
@@ -1269,7 +1352,7 @@ function renderTabs() {
     mobileBar.innerHTML = tabs.map(t => `
       <button data-view="${t.id}" class="flex flex-col items-center gap-0.5 text-[10px] font-semibold py-1.5 rounded-lg transition ${state.activeView === t.id ? 'text-brand bg-brand-50' : 'text-slate-500 hover:text-slate-800'}">
         <span class="material-symbols-outlined text-[20px]">${t.icon}</span>
-        <span class="leading-none truncate max-w-full px-1">${t.label}</span>
+        <span class="leading-none truncate max-w-full px-1">${t.short || t.label}</span>
       </button>
     `).join('');
   }
@@ -1324,14 +1407,19 @@ async function loadDashSummary() {
   const { from, to } = dashPeriod();
   const key = `${from}|${to}`;
   const s = state.dash;
-  s.key = key; s.loading = true; s.error = ''; s.data = null;
+  // Only the newest request may update the page: re-opening the tab while a
+  // load is running starts a second request for the SAME period, and the
+  // older one finishing first used to mark loading done (and could overwrite
+  // newer counts).
+  const seq = (s.seq || 0) + 1;
+  s.seq = seq; s.key = key; s.loading = true; s.error = ''; s.data = null;
   try {
     const data = await api(`/api/dashboard/summary?from=${from}&to=${to}`);
-    if (s.key === key) { s.data = data; s.loadedAt = new Date(); }
+    if (s.seq === seq) { s.data = data; s.loadedAt = new Date(); }
   } catch (err) {
-    if (s.key === key) s.error = err.message;
+    if (s.seq === seq) s.error = err.message;
   } finally {
-    if (s.key === key) {
+    if (s.seq === seq) {
       s.loading = false;
       if (state.activeView === 'dashboard') renderDashboard();
     }
@@ -1374,6 +1462,11 @@ function renderDashFilters() {
   if (f.dashDept) eligibleDepts.add(f.dashDept);
   const eligibleDoers = state.doers.filter(d => eligibleDoerEmails.has(d.email));
   const departments = [...eligibleDepts].sort();
+  // Phones get one Period dropdown instead of the preset buttons; From / To
+  // show there only for custom dates (or after picking "Custom dates").
+  const presets = periodPresets();
+  const presetIdx = presets.findIndex(p => p.from === from && p.to === to);
+  const customDates = presetIdx < 0 || !!state.dash.customDates;
 
   $('#dash-filters').innerHTML = `
     <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -1397,45 +1490,55 @@ function renderDashFilters() {
           </select>
         </div>
       </div>
-      <div>
+      <div class="col-span-2 md:hidden">
+        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Period</label>
+        <div class="mt-0.5 flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-brand/20">
+          <span class="material-symbols-outlined text-slate-400 text-[15px]">date_range</span>
+          <select id="df-period" class="bg-transparent outline-none text-[13px] w-full min-w-0">
+            ${presets.map((p, i) => `<option value="${i}" ${!customDates && i === presetIdx ? 'selected' : ''}>${p.label}</option>`).join('')}
+            <option value="custom" ${customDates ? 'selected' : ''}>Custom dates</option>
+          </select>
+        </div>
+      </div>
+      <div class="${customDates ? '' : 'hidden md:block'}">
         <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">From</label>
         <div class="mt-0.5 flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-brand/20">
           <span class="material-symbols-outlined text-slate-400 text-[15px]">event</span>
-          <input id="df-from" type="date" value="${from}" class="bg-transparent outline-none text-[13px] w-full" />
+          <input id="df-from" type="date" value="${from}" class="bg-transparent outline-none text-[13px] w-full min-w-0" />
         </div>
       </div>
-      <div>
+      <div class="${customDates ? '' : 'hidden md:block'}">
         <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">To</label>
         <div class="mt-0.5 flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-brand/20">
           <span class="material-symbols-outlined text-slate-400 text-[15px]">event</span>
-          <input id="df-to" type="date" value="${to}" class="bg-transparent outline-none text-[13px] w-full" />
+          <input id="df-to" type="date" value="${to}" class="bg-transparent outline-none text-[13px] w-full min-w-0" />
         </div>
       </div>
     </div>
-    <div class="mt-2 flex flex-wrap items-center gap-1.5">
-      <span class="text-[11px] uppercase tracking-widest text-slate-500 mr-1">Quick</span>
-      ${periodPresets().map((p, i) => {
+    <div class="mt-2 hidden md:flex flex-wrap items-center gap-1.5">
+      <span class="shrink-0 text-[11px] uppercase tracking-widest text-slate-500 mr-1">Quick</span>
+      ${presets.map((p, i) => {
         const on = p.from === from && p.to === to;
-        return `<button data-dash-preset="${i}" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition ${on ? 'text-brand bg-brand-50 border-brand-200' : 'text-slate-600 border-slate-200 hover:text-brand hover:bg-brand-50'}">${p.label}</button>`;
+        return `<button data-dash-preset="${i}" class="shrink-0 whitespace-nowrap text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition ${on ? 'text-brand bg-brand-50 border-brand-200' : 'text-slate-600 border-slate-200 hover:text-brand hover:bg-brand-50'}">${p.label}</button>`;
       }).join('')}
     </div>
-    <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-      <span class="text-[11px] text-slate-600" id="df-summary">
+    <div class="mt-2.5 flex items-center justify-between gap-2">
+      <span class="min-w-0 truncate text-[11px] text-slate-600" id="df-summary">
         <span class="material-symbols-outlined text-[13px] align-[-2px] ${isDefaultPeriod ? 'text-brand' : 'text-slate-400'}">${isDefaultPeriod ? 'info' : 'date_range'}</span>
         ${isDefaultPeriod
           ? `Showing <b>this month</b> · <span class="font-semibold text-brand">change dates to see overall</span>`
           : `Showing <b class="num">${fmtDate(from)}</b> → <b class="num">${fmtDate(to)}</b> <span class="text-slate-400">· ${periodDays(from, to)} days</span>`}
       </span>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 shrink-0">
         ${state.filters.dashDoer ? `
           <button id="df-view-sc" class="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg transition text-brand bg-brand-50 hover:bg-brand-100">
             <span class="material-symbols-outlined text-[14px]">workspace_premium</span>
-            View Scorecard
+            <span class="hidden sm:inline">View Scorecard</span>
             <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
           </button>` : ''}
         <button id="df-clear" ${activeDashFilterCount() === 0 ? 'disabled' : ''} class="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg transition ${activeDashFilterCount() === 0 ? 'text-slate-400 bg-slate-50 cursor-not-allowed' : 'text-red-700 bg-red-50 hover:bg-red-100'}">
           <span class="material-symbols-outlined text-[14px]">filter_alt_off</span>
-          Clear filters
+          <span class="hidden sm:inline">Clear filters</span>
         </button>
       </div>
     </div>
@@ -1469,14 +1572,21 @@ function renderDashFilters() {
   });
   wire('df-from', 'dashFrom');
   wire('df-to',   'dashTo');
-  $$('#dash-filters [data-dash-preset]').forEach(b => b.addEventListener('click', () => {
-    const p = periodPresets()[+b.dataset.dashPreset];
+  const applyPreset = (p) => {
     const isMonth = p.from === monthStartIso() && p.to === monthEndIso();
     state.filters.dashFrom = isMonth ? '' : p.from;   // '' = default (this month)
     state.filters.dashTo   = isMonth ? '' : p.to;
+    state.dash.customDates = false;
     renderDashboard();
-  }));
+  };
+  $$('#dash-filters [data-dash-preset]').forEach(b => b.addEventListener('click', () => applyPreset(presets[+b.dataset.dashPreset])));
+  $('#df-period')?.addEventListener('change', e => {
+    if (e.target.value !== 'custom') return applyPreset(presets[+e.target.value]);
+    state.dash.customDates = true;   // just reveal From / To
+    renderDashFilters();
+  });
   $('#df-clear')?.addEventListener('click', () => {
+    state.dash.customDates = false;
     state.filters.dashDoer = '';
     state.filters.dashDept = '';
     state.filters.dashFrom = '';
@@ -1499,17 +1609,25 @@ function renderDashFilters() {
 //   due = on time + done late + not done (overdue) + pending today
 //   On time % = on time ÷ due · Delayed = done late + not done
 function computeKpis(rows) {
-  const t = { onTime: 0, late: 0, lateDays: 0, overdue: 0, openToday: 0, doneToday: 0, notDue: 0, upcoming: 0 };
+  const t = { onTime: 0, late: 0, lateDays: 0, overdue: 0, openToday: 0, doneToday: 0, notDue: 0, upcoming: 0,
+              workDays: 0, cleanDays: 0, delayedDays: 0, delayedDates: [] };
   for (const r of rows) {
     t.onTime += r.on_time; t.late += r.late; t.lateDays += r.late_days;
     t.overdue += r.overdue; t.openToday += r.open_today; t.doneToday += r.done_today;
     t.notDue += r.not_due; t.upcoming += r.upcoming;
+    // Day view (one count per person per day): days with tasks due, days
+    // with every task on time, days with at least one late / not-done task.
+    t.workDays += r.work_days || 0; t.cleanDays += r.clean_days || 0; t.delayedDays += r.delayed_days || 0;
+    t.delayedDates.push(...(r.delayed_dates || []));
   }
   const done = t.onTime + t.late;
   const due = done + t.overdue + t.openToday;
   const delayed = t.late + t.overdue;
   return {
     ...t, done, due, delayed,
+    // false when the server predates day counts (e.g. a local page against
+    // the live API before deploy) — show "—", never a made-up 0.
+    daysKnown: rows.length === 0 || rows.some(r => r.work_days !== undefined),
     onTimePct:   pctOf(t.onTime, due),
     latePct:     pctOf(t.late, due),
     notDonePct:  pctOf(t.overdue, due),
@@ -1545,28 +1663,41 @@ function delayLevel(pct, hasData) {
   return pct <= 100 - TARGET_PCT ? 'good' : pct <= 100 - TARGET_PCT + 15 ? 'warn' : 'bad';
 }
 
-// KPI tile. `level` colours the value + status dot (omit for neutral tiles);
+// KPI tile with a fixed structure so all six line up: label row · big value
+// (+ change arrow) · exactly two label/number rows · footer pinned to the
+// bottom. `level` colours the value + status dot (omit for neutral tiles);
 // only drillable tiles get hover / pointer styling.
-function kpiTile({ label, value, suffix = '', icon, iconBg, iconColor, level = null, levelTip = '', delta = '', detail = '', hint = '', drillStatus }) {
+function kpiTile({ label, value, suffix = '', icon, iconBg, iconColor, level = null, levelTip = '', delta = '', rows = [], footer = '', drillStatus }) {
   const clickable = drillStatus ? `data-drill-status="${escapeHtml(drillStatus)}" role="button" tabindex="0" title="Open these tasks in Master Checklist"` : '';
   const interactive = drillStatus ? 'cursor-pointer hover:shadow-lift hover:border-brand-200' : '';
   const st = level ? LEVEL_STYLE[level] : null;
   return `
-    <div ${clickable} class="kpi-tile bg-white border border-slate-200/70 rounded-xl p-3.5 shadow-card transition ${interactive}">
-      <div class="flex items-center justify-between">
-        <div class="h-8 w-8 rounded-lg ${iconBg} grid place-items-center shrink-0">
-          <span class="material-symbols-outlined text-[16px] ${iconColor}">${icon}</span>
+    <div ${clickable} class="kpi-tile h-full flex flex-col bg-white border border-slate-200/70 rounded-xl p-3 md:p-4 shadow-card transition ${interactive}">
+      <div class="flex items-center gap-2">
+        <div class="h-7 w-7 rounded-lg ${iconBg} grid place-items-center shrink-0">
+          <span class="material-symbols-outlined text-[15px] ${iconColor}">${icon}</span>
         </div>
+        <p class="flex-1 min-w-0 text-[11px] font-semibold uppercase tracking-wider text-slate-600 truncate">${label}</p>
         ${st ? `<span class="h-2.5 w-2.5 rounded-full ${st.dot} shrink-0" title="${escapeHtml(levelTip)}"></span>` : ''}
       </div>
-      <div class="mt-3 flex items-baseline gap-1 flex-wrap">
-        <span class="text-[26px] font-bold num ${st ? st.text : 'text-slate-900'} leading-none tracking-tight">${value}</span>
-        <span class="text-sm font-semibold text-slate-500">${suffix}</span>
+      <div class="mt-3 flex items-baseline gap-1.5 min-h-[32px]">
+        <span class="text-[22px] md:text-[28px] font-bold num ${st ? st.text : 'text-slate-900'} leading-none tracking-tight">${value}</span>
+        ${suffix ? `<span class="text-sm font-semibold text-slate-500">${suffix}</span>` : ''}
         ${delta}
       </div>
-      <p class="mt-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 leading-tight">${label}</p>
-      ${detail ? `<p class="mt-1 text-xs text-slate-700 leading-snug">${detail}</p>` : ''}
-      ${hint ? `<p class="mt-1 text-[11px] text-slate-500 leading-snug">${hint}</p>` : ''}
+      <dl class="mt-2 md:mt-3 space-y-0.5 md:space-y-1 text-[11.5px] md:text-[13px]">
+        ${rows.map(([k, v, cls = 'text-slate-900', drill = '']) => drill ? `
+          <div data-drill-status="${escapeHtml(drill)}" role="button" tabindex="0" title="Open these tasks in Master Checklist"
+               class="group/row flex items-baseline justify-between gap-2 -mx-2 px-2 py-0.5 rounded-md cursor-pointer hover:bg-brand-50">
+            <dt class="text-slate-600 truncate group-hover/row:text-brand">${k}</dt>
+            <dd class="font-semibold num ${cls} whitespace-nowrap">${v}<span class="material-symbols-outlined text-[14px] align-[-3px] text-slate-400 group-hover/row:text-brand ml-0.5">chevron_right</span></dd>
+          </div>` : `
+          <div class="flex items-baseline justify-between gap-2 py-0.5">
+            <dt class="text-slate-500 truncate">${k}</dt>
+            <dd class="font-semibold num ${cls} whitespace-nowrap">${v}</dd>
+          </div>`).join('')}
+      </dl>
+      ${footer ? `<p class="mt-auto pt-2 md:pt-3 text-[10.5px] md:text-[11px] text-slate-500 leading-snug"><span class="block line-clamp-2 border-t border-slate-100 pt-2">${footer}</span></p>` : ''}
     </div>
   `;
 }
@@ -1594,7 +1725,7 @@ function paintDashHeader() {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const name = userFirstName();
-  $('#dash-greeting').innerHTML = `<span class="font-semibold text-slate-700">${greeting}${name ? ', ' + escapeHtml(name) : ''}</span> · How your team's tasks are going`;
+  $('#dash-greeting').innerHTML = `<span class="font-semibold text-slate-700">${greeting}${name ? ', ' + escapeHtml(name) : ''}</span><span class="hidden sm:inline"> · How your team's tasks are going</span>`;
   const s = state.dash;
   $('#dash-updated').textContent = s.loading ? 'Loading…'
     : s.loadedAt ? `Today, ${s.loadedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : '—';
@@ -1626,7 +1757,7 @@ function renderDashboard() {
   if (state.dash.key !== `${from}|${to}`) loadDashSummary();
   paintDashHeader();
   if (state.dash.loading) {
-    placeholder(Array.from({ length: 6 }).map(() => '<div class="skeleton h-[132px] rounded-xl"></div>').join(''));
+    placeholder(Array.from({ length: 4 }).map(() => '<div class="skeleton h-[208px] rounded-xl"></div>').join(''));
     return;
   }
   if (state.dash.error) {
@@ -1639,39 +1770,51 @@ function renderDashboard() {
   const p = computeKpis(dashDoerRows(state.dash.data.previous.doers));
   const today = todayIso();
   const todayInPeriod = from <= today && today <= to;
-  const b = (n) => `<b class="num">${fmtNum(n)}</b>`;
-  const tasks = (n) => `task${n === 1 ? '' : 's'}`;
+  const n = fmtNum;
   const days = (d) => `${d} day${d === '1.0' ? '' : 's'}`;
-  const pastPeriod = to < today;
+  const peopleNote = k.doerCount === 1 ? (k.delayed ? 'This person had delays' : 'No delays')
+    : `${n(k.doersDelayed)} of ${n(k.doerCount)} people had delays`;
+  // "01/12, 04/12" (+ "and 3 more") — which days the delays happened on.
+  const daysList = (dates, max = 6) => {
+    const shown = dates.slice(0, max).map(d => fmtDate(d).slice(0, 5)).join(', ');
+    return dates.length > max ? `${shown} and ${dates.length - max} more` : shown;
+  };
 
-  // Six tiles that read like a sentence for the MD: of the tasks due, how many
-  // were done on time, how many were delayed (done late + not done), and
-  // what's still pending today. The shares add up to 100%.
+  // Three tiles for the MD, no number repeated as its own KPI:
+  //   On time  — share of due tasks done on or before the planned date
+  //   Delayed  — share done late + share not done (its rows add up to it)
+  //   Open tasks — work still waiting: due today + past due (never completed)
+  // On time % + Delayed % = 100% of due tasks, apart from today's pending ones.
   $('#kpi-grid').innerHTML = [
-    kpiTile({ label: 'Tasks due',     value: fmtNum(k.due),            icon: 'assignment',    iconBg: 'bg-slate-100',  iconColor: 'text-slate-600',
-              detail: pastPeriod ? 'planned in this period' : 'planned up to today',
-              hint: k.notDue ? `${fmtNum(k.notDue)} more scheduled later in this period` : `${fmtNum(k.doerCount)} people` }),
-    kpiTile({ label: 'On time',       value: fmtNum(k.onTimePct), suffix: '%', icon: 'verified', iconBg: 'bg-emerald-50', iconColor: 'text-emerald-700',
+    kpiTile({ label: 'On time',    value: n(k.onTimePct), suffix: '%', icon: 'verified', iconBg: 'bg-emerald-50', iconColor: 'text-emerald-700',
               level: pctLevel(k.onTimePct, k.due > 0), levelTip: `${k.onTimePct}% on time · target ${TARGET_PCT}%`,
               delta: dashDelta(k.onTimePct, p.onTimePct, p.due > 0, '%'),
-              detail: `${b(k.onTime)} of ${b(k.due)} ${tasks(k.due)} done on time`,
-              hint: `Target ${TARGET_PCT}%` }),
-    kpiTile({ label: 'Delayed',       value: fmtNum(k.delayedPct), suffix: '%', icon: 'schedule', iconBg: 'bg-red-50', iconColor: 'text-red-700',
+              rows: [['Done on time', n(k.onTime), 'text-emerald-700'], ['Tasks due', n(k.due)], ['Target', `${TARGET_PCT}%`]],
+              footer: 'Done on or before the planned date' }),
+    kpiTile({ label: 'Delayed',    value: n(k.delayedPct), suffix: '%', icon: 'schedule', iconBg: 'bg-red-50', iconColor: 'text-red-700',
               level: delayLevel(k.delayedPct, k.due > 0), levelTip: `${k.delayedPct}% of tasks delayed`,
               delta: dashDelta(k.delayedPct, p.delayedPct, p.due > 0, '%', true),
-              detail: `${b(k.delayed)} ${tasks(k.delayed)} = ${fmtNum(k.late)} done late + ${fmtNum(k.overdue)} not done`,
-              hint: k.doerCount === 1 ? (k.delayed ? 'This person had delays' : 'No delays') : `${fmtNum(k.doersDelayed)} of ${fmtNum(k.doerCount)} people had delays` }),
-    kpiTile({ label: 'Done late',     value: fmtNum(k.latePct), suffix: '%', icon: 'timelapse', iconBg: 'bg-amber-50', iconColor: 'text-amber-700',
-              level: delayLevel(k.latePct, k.due > 0), levelTip: `${k.latePct}% of tasks done after their date`,
-              detail: `${b(k.late)} ${tasks(k.late)} done after the planned date`,
-              hint: k.late ? `${days(k.avgDelay)} late on average` : 'No late tasks' }),
-    kpiTile({ label: 'Not done',      value: fmtNum(k.notDonePct), suffix: '%', icon: 'priority_high', iconBg: 'bg-red-50', iconColor: 'text-red-700',
-              level: k.due ? (k.overdue ? 'bad' : 'good') : 'none', levelTip: k.overdue ? `${k.overdue} tasks past their date and still not done` : 'Nothing pending past its date',
-              detail: `${b(k.overdue)} ${tasks(k.overdue)} past the date, still pending`,
-              hint: k.overdue ? 'Click to see them' : 'All past tasks are done', drillStatus: k.overdue ? 'Delayed' : '' }),
-    kpiTile({ label: 'Pending today', value: todayInPeriod ? fmtNum(k.openToday) : '—', icon: 'today', iconBg: 'bg-brand-50', iconColor: 'text-brand',
-              detail: todayInPeriod ? `of ${b(k.openToday + k.doneToday)} ${tasks(k.openToday + k.doneToday)} due today` : 'today is outside this period',
-              hint: todayInPeriod ? "Not late yet · click to see them" : 'Pick a period that includes today', drillStatus: todayInPeriod && k.openToday ? 'Today' : '' }),
+              rows: [['Done late', `${n(k.late)} · ${k.latePct}%`, 'text-amber-700'],
+                     ['Not done', `${n(k.overdue)} · ${k.notDonePct}%`, 'text-red-700'],
+                     ['Avg delay', k.late ? days(k.avgDelay) : '—']],
+              footer: peopleNote }),
+    k.daysKnown
+    ? kpiTile({ label: 'Delayed days', value: n(k.delayedDays), suffix: `of ${n(k.workDays)}`, icon: 'event_busy', iconBg: 'bg-amber-50', iconColor: 'text-amber-700',
+              level: delayLevel(pctOf(k.delayedDays, k.workDays), k.workDays > 0), levelTip: `${pctOf(k.delayedDays, k.workDays)}% of working days had a delay`,
+              rows: [['Working days', n(k.workDays)],
+                     ['All on time', n(k.cleanDays), 'text-emerald-700'],
+                     ['With delays', n(k.delayedDays), 'text-red-700']],
+              // one line like the other footers: first 3 dates, the full list on hover
+              footer: k.doerCount !== 1 ? "Each person's day is counted separately"
+                : k.delayedDays ? `<span title="${escapeHtml(k.delayedDates.map(fmtDate).join(', '))}">Delays on ${daysList(k.delayedDates, 3)}</span>` : 'No delayed days' })
+    : kpiTile({ label: 'Delayed days', value: '—', icon: 'event_busy', iconBg: 'bg-amber-50', iconColor: 'text-amber-700',
+              rows: [['Working days', '—'], ['All on time', '—'], ['With delays', '—']],
+              footer: 'Day counts need the latest server — refresh after the next update' }),
+    kpiTile({ label: 'Open tasks', value: n(k.openToday + k.overdue), icon: 'pending_actions', iconBg: 'bg-brand-50', iconColor: 'text-brand',
+              rows: [['Pending today', todayInPeriod ? n(k.openToday) : '—', 'text-indigo-700', todayInPeriod && k.openToday ? 'Today' : ''],
+                     ['Past due', n(k.overdue), 'text-red-700', k.overdue ? 'Delayed' : ''],
+                     ['Done today', todayInPeriod ? `${n(k.doneToday)} of ${n(k.doneToday + k.openToday)}` : '—', 'text-emerald-700']],
+              footer: k.openToday + k.overdue ? 'Work still waiting · click a line to see the tasks' : 'Nothing waiting' }),
   ].join('');
 
   // Click-to-drill: jump to Master Checklist filtered by the card's status,
@@ -1764,7 +1907,7 @@ function renderDeptPerformance(rows) {
       <div class="flex items-stretch gap-3 px-2 py-2.5 rounded-xl hover:bg-slate-50 transition">
         <span class="w-1.5 shrink-0 rounded-full ${st.bar}" title="${k.due ? `${k.onTimePct}% on time vs target ${TARGET_PCT}%` : 'Nothing due yet'}"></span>
         <div class="flex-1 min-w-0">
-          <div class="flex items-center justify-between mb-1.5 gap-3">
+          <div class="flex flex-wrap items-center justify-between mb-1.5 gap-x-3 gap-y-0.5">
             <div class="flex items-center gap-2 min-w-0">
               <span class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(name)}</span>
               <span class="text-[11px] text-slate-500 whitespace-nowrap">${fmtNum(k.doerCount)} doer${k.doerCount === 1 ? '' : 's'}</span>
@@ -1868,9 +2011,9 @@ function renderLeaderboard(rows) {
     const due = rowDue(r);
     const slipped = r.overdue + r.late;
     return `
-      <div data-leaderboard-email="${escapeHtml(r.email)}" class="flex items-center gap-4 p-3 rounded-xl hover:bg-brand-50/40 transition group cursor-pointer" title="Open ${escapeHtml(doer?.name || r.email)}'s scorecard for this period">
-        <div class="h-9 w-9 rounded-xl ${medalStyles[idx] || 'bg-slate-100 text-slate-600'} grid place-items-center text-xs font-bold num shrink-0">#${idx + 1}</div>
-        <div class="h-10 w-10 rounded-full bg-gradient-to-br from-brand-300 to-brand text-white text-xs font-bold grid place-items-center shrink-0 shadow-sm">${initials(doer?.name || r.email)}</div>
+      <div data-leaderboard-email="${escapeHtml(r.email)}" class="flex items-center gap-2.5 md:gap-4 p-2 md:p-3 rounded-xl hover:bg-brand-50/40 transition group cursor-pointer" title="Open ${escapeHtml(doer?.name || r.email)}'s scorecard for this period">
+        <div class="h-8 w-8 md:h-9 md:w-9 rounded-xl ${medalStyles[idx] || 'bg-slate-100 text-slate-600'} grid place-items-center text-xs font-bold num shrink-0">#${idx + 1}</div>
+        <div class="hidden sm:grid h-10 w-10 rounded-full bg-gradient-to-br from-brand-300 to-brand text-white text-xs font-bold place-items-center shrink-0 shadow-sm">${initials(doer?.name || r.email)}</div>
         <div class="flex-1 min-w-0">
           <div class="text-sm font-semibold text-slate-900 truncate group-hover:text-brand">${escapeHtml(doer?.name || r.email)}</div>
           <div class="text-xs text-slate-500 truncate">${escapeHtml(doer?.department || r.email)} · <span class="num">${fmtNum(r.on_time)} of ${fmtNum(due)}</span> tasks on time</div>
@@ -1881,15 +2024,15 @@ function renderLeaderboard(rows) {
             <div style="width:${(r.late / slipped) * 100}%; background:${PERF_COLORS.late}"></div>
           </div>
         </div>
-        <div class="text-right shrink-0 w-16">
-          <div class="text-xl font-black text-red-700 num leading-none">${fmtNum(r.overdue)}</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">not done</div>
+        <div class="text-right shrink-0 min-w-[3rem] md:w-16">
+          <div class="text-lg md:text-xl font-black text-red-700 num leading-none">${fmtNum(r.overdue)}</div>
+          <div class="text-[10px] md:text-[11px] text-slate-500 mt-0.5 whitespace-nowrap">not done</div>
         </div>
-        <div class="text-right shrink-0 w-16">
-          <div class="text-xl font-black text-amber-700 num leading-none">${fmtNum(r.late)}</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">done late</div>
+        <div class="text-right shrink-0 min-w-[3rem] md:w-16">
+          <div class="text-lg md:text-xl font-black text-amber-700 num leading-none">${fmtNum(r.late)}</div>
+          <div class="text-[10px] md:text-[11px] text-slate-500 mt-0.5 whitespace-nowrap">done late</div>
         </div>
-        <span class="material-symbols-outlined text-slate-300 group-hover:text-brand transition text-[18px] shrink-0">arrow_forward</span>
+        <span class="hidden sm:inline material-symbols-outlined text-slate-300 group-hover:text-brand transition text-[18px] shrink-0">arrow_forward</span>
       </div>
     `;
   }).join('');
@@ -1987,13 +2130,13 @@ function avatarHtml(name, _dept, { size = 'h-8 w-8 text-[11px]', muted = false }
 function statTile({ label, value, sub = '', icon = '', tone = 'text-slate-900', attrs = '', active = false, extra = '', title = '' }) {
   const tag = attrs ? 'button' : 'div';
   return `<${tag} ${attrs ? `type="button" ${attrs} aria-pressed="${active}"` : ''} ${title ? `title="${escapeHtml(title)}"` : ''}
-    class="flex flex-col justify-start text-left bg-white border rounded-2xl px-4 py-3.5 shadow-card min-w-0 ${attrs ? 'transition hover:shadow-lift hover:-translate-y-0.5' : ''} ${active ? 'border-brand-300 ring-2 ring-brand/20' : 'border-slate-100'}">
+    class="flex flex-col justify-start text-left bg-white border rounded-2xl px-3.5 py-3 md:px-4 md:py-3.5 shadow-card min-w-0${attrs ? 'transition hover:shadow-lift hover:-translate-y-0.5' : ''} ${active ? 'border-brand-300 ring-2 ring-brand/20' : 'border-slate-100'}">
     <div class="flex items-center justify-between gap-2">
-      <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 truncate">${label}</p>
-      ${icon ? `<span class="material-symbols-outlined text-[18px] ${active ? 'text-brand-600' : 'text-slate-400'}">${icon}</span>` : ''}
+      <p class="text-[10.5px] md:text-[11px] font-semibold uppercase tracking-wide md:tracking-wider text-slate-500 truncate">${label}</p>
+      ${icon ? `<span class="hidden sm:inline material-symbols-outlined text-[18px] ${active ? 'text-brand-600' : 'text-slate-400'}">${icon}</span>` : ''}
     </div>
-    <p class="mt-2 font-display text-[28px] font-bold leading-none num truncate ${tone}">${value}</p>
-    ${sub ? `<p class="mt-1.5 text-xs text-slate-500 truncate">${sub}</p>` : ''}
+    <p class="mt-1.5 md:mt-2 font-display text-[24px] md:text-[28px] font-bold leading-none num truncate ${tone}">${value}</p>
+    ${sub ? `<p class="mt-1.5 text-[11.5px] md:text-xs leading-snug text-slate-500 line-clamp-2">${sub}</p>` : ''}
     ${extra}
   </${tag}>`;
 }
@@ -2229,6 +2372,7 @@ function renderMaster() {
   });
   $('#mf-task-clear')?.addEventListener('click', () => { state.filters.mTask = ''; renderMaster(); });
   wireFilterChips($('#master-filters'), chips, renderMaster);
+  setFilterCount($('#master-filters'), chips.length);
 
   // KPI cards — each says what it counts, since the default view only holds
   // the loaded window (older overdue work needs a From date).
@@ -2300,21 +2444,21 @@ function renderMaster() {
         : '<button type="button" data-action="done" class="inline-flex items-center gap-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg transition shadow-sm whitespace-nowrap"><span class="material-symbols-outlined text-[14px]">check</span>Mark done</button>';
     return `
       <tr data-key="${escapeHtml(r.occurrence_key)}" class="hover:bg-slate-50 transition">
-        ${isAdmin ? `<td class="px-4 py-2.5 whitespace-nowrap">
+        ${isAdmin ? `<td data-col="who" class="px-4 py-2.5 whitespace-nowrap">
           <div class="flex items-center gap-2.5">
             ${avatarHtml(doer?.name || r.doer_email, doer?.department, { size: 'h-7 w-7 text-[10px]' })}
-            <div>
+            <div class="min-w-0 flex items-baseline gap-1.5 md:block">
               <div class="text-sm font-medium text-slate-800">${escapeHtml(doer?.name || r.doer_email)}</div>
-              <div class="text-xs text-slate-500">${escapeHtml(doer?.department || '—')}</div>
+              <div class="text-xs text-slate-500"><span class="md:hidden">· </span>${escapeHtml(doer?.department || '—')}</div>
             </div>
           </div>
         </td>` : ''}
-        <td class="px-4 py-2.5 text-sm text-slate-900 font-medium min-w-[16rem]">${escapeHtml(r.task_name || '')}</td>
-        <td class="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap" title="${escapeHtml(r.freq || '')}">${escapeHtml(freqLabel(r.freq))}</td>
-        <td class="px-4 py-2.5 whitespace-nowrap"><span class="text-sm text-slate-700 num">${fmtDate(r.planned_date)}</span> <span class="text-xs text-slate-400">${weekdayOf(r.planned_date)}</span></td>
-        <td class="px-4 py-2.5 whitespace-nowrap text-sm">${doneOn}</td>
-        <td class="px-4 py-2.5"><span class="badge badge-${statusKey(r.status)}">${escapeHtml(statusLabel(r.status))}</span></td>
-        <td class="px-4 py-2.5 text-right">${action}</td>
+        <td data-col="main" class="px-4 py-2.5 text-sm text-slate-900 font-medium min-w-[16rem]">${escapeHtml(r.task_name || '')}</td>
+        <td data-col="meta" class="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap" title="${escapeHtml(r.freq || '')}">${escapeHtml(freqLabel(r.freq))}</td>
+        <td data-col="meta" class="px-4 py-2.5 whitespace-nowrap"><span class="text-sm text-slate-700 num">${fmtDate(r.planned_date)}</span> <span class="text-xs text-slate-400">${weekdayOf(r.planned_date)}</span></td>
+        <td data-col="meta" ${isDone || delay != null ? '' : 'data-empty'} class="px-4 py-2.5 whitespace-nowrap text-sm">${doneOn}</td>
+        <td data-col="meta" class="px-4 py-2.5"><span class="badge badge-${statusKey(r.status)}">${escapeHtml(statusLabel(r.status))}</span></td>
+        <td data-col="action" class="px-4 py-2.5 text-right">${action}</td>
       </tr>`;
   }).join('');
 
@@ -2410,6 +2554,23 @@ function savePendingDone(list) { try { localStorage.setItem(PENDING_DONE_KEY, JS
 function queuePendingDone(key, date) { const l = loadPendingDone(); if (!l.some(e => e.key === key)) { l.push({ key, date }); savePendingDone(l); } }
 function unqueuePendingDone(key) { savePendingDone(loadPendingDone().filter(e => e.key !== key)); }
 
+// Freshly loaded rows don't know about completions still waiting in the
+// queue, so a task the user ticked would flash back to "Delayed" until the
+// replay lands. Show queued ones as Done (with the click date) right away;
+// the queue still replays them to the server.
+function applyPendingDone(rows) {
+  const pending = new Map(loadPendingDone().map(e => [e.key, e.date]));
+  if (!pending.size) return rows;
+  for (const r of rows) {
+    if (r.status !== 'Done' && pending.has(r.occurrence_key)) {
+      r.status = 'Done';
+      r.actual_date = pending.get(r.occurrence_key) || todayIso();
+      r._syncing = true;
+    }
+  }
+  return rows;
+}
+
 // No HTTP status = no answer at all (offline / fetch failed); 401 = signed
 // out; 5xx = server asleep or erroring. All of these are worth retrying.
 const isTransientError = (err) => !err.status || err.status === 401 || err.status >= 500;
@@ -2465,7 +2626,7 @@ function markDone(occurrenceKey) {
     .then(saved => {
       unqueuePendingDone(occurrenceKey);
       if (saved?.actual_date) row.actual_date = saved.actual_date; // server is authoritative (e.g. already Done earlier)
-      row._syncing = false; toast('Marked done', 'success'); renderMaster();
+      row._syncing = false; toast('Marked done', 'success'); invalidateDash(); renderMaster();
     })
     .catch(err => {
       row._syncing = false;
@@ -2609,6 +2770,7 @@ function renderTasks() {
   }
   $('#tf-search-clear')?.addEventListener('click', () => { state.filters.tSearch = ''; renderTasks(); });
   wireFilterChips($('#tasks-filters'), chips, renderTasks);
+  setFilterCount($('#tasks-filters'), chips.length);
 
   // Summary tiles — the whole catalogue (ignores filters), so they stay put.
   const activeTasks = baseTasks.filter(t => t.status !== 'Inactive');
@@ -2664,23 +2826,23 @@ function renderTasks() {
     const name = escapeHtml(t.task_name);
     return `
     <tr class="hover:bg-slate-50 transition">
-      <td class="px-4 py-2.5 min-w-[16rem]">
+      <td data-col="main" class="px-4 py-2.5 min-w-[16rem]">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span class="text-sm font-medium ${muted ? 'text-slate-500' : 'text-slate-900'}">${name}</span>${tags}
         </div>
       </td>
-      <td class="px-4 py-2.5 whitespace-nowrap" title="${escapeHtml(t.doer_email)}">
+      <td data-col="who" class="px-4 py-2.5 whitespace-nowrap" title="${escapeHtml(t.doer_email)}">
         <div class="flex items-center gap-2.5">
           ${avatarHtml(doer?.name || t.doer_email, doer?.department, { size: 'h-7 w-7 text-[10px]', muted: muted })}
-          <div>
+          <div class="min-w-0 flex items-baseline gap-1.5 md:block">
             <div class="text-sm ${muted ? 'text-slate-500' : 'text-slate-800'}">${escapeHtml(doer?.name || t.doer_email)}</div>
-            <div class="text-xs text-slate-500">${escapeHtml(doer?.department || (doer ? '—' : 'Not in Doers'))}</div>
+            <div class="text-xs text-slate-500"><span class="md:hidden">· </span>${escapeHtml(doer?.department || (doer ? '—' : 'Not in Doers'))}</div>
           </div>
         </div>
       </td>
-      <td class="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap" title="${escapeHtml(t.frequency)}">${escapeHtml(freqLabel(t.frequency))}</td>
-      <td class="px-4 py-2.5 text-sm text-slate-600 whitespace-nowrap num">${fmtDate(t.start_date)} <span class="text-slate-400">→</span> ${t.end_date ? fmtDate(t.end_date) : '<span class="text-slate-400">ongoing</span>'}</td>
-      <td class="px-3 py-1.5 text-right whitespace-nowrap">
+      <td data-col="meta" class="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap" title="${escapeHtml(t.frequency)}">${escapeHtml(freqLabel(t.frequency))}</td>
+      <td data-col="meta" class="px-4 py-2.5 text-sm text-slate-600 whitespace-nowrap num">${fmtDate(t.start_date)} <span class="text-slate-400">→</span> ${t.end_date ? fmtDate(t.end_date) : '<span class="text-slate-400">ongoing</span>'}</td>
+      <td data-col="action" class="px-3 py-1.5 text-right whitespace-nowrap">
         ${isAdmin ? iconBtn('edit', 'Edit', `data-edit="${escapeHtml(t.task_id)}"`, { aria: `Edit ${t.task_name}` })
                   + iconBtn('delete', 'Delete', `data-del="${escapeHtml(t.task_id)}"`, { tone: 'danger', aria: `Delete ${t.task_name}` }) : ''}
       </td>
@@ -2885,8 +3047,13 @@ function renderScorecard() {
 
 function renderScorecardControls() {
   const s = state.scorecard;
+  const presets = periodPresets();
+  const months = lastNMonths(36);
+  const presetIdx = presets.findIndex(p => p.from === s.from && p.to === s.to);
+  const monthIdx = months.findIndex(m => s.from === m.from && s.to === m.to);
+  const customDates = (presetIdx < 0 && monthIdx < 0) || !!s.customDates;
   $('#sc-controls').innerHTML = `
-    <div class="md:col-span-1">
+    <div class="col-span-2 lg:col-span-1">
       <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Doer</label>
       <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
         <span class="material-symbols-outlined text-slate-400 text-[16px]">person</span>
@@ -2896,50 +3063,54 @@ function renderScorecardControls() {
         </select>
       </div>
     </div>
-    <div>
-      <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Month</label>
+    <div class="col-span-2 lg:col-span-1">
+      <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Period</label>
       <div class="mt-1 flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-1.5 py-1 focus-within:ring-2 focus-within:ring-brand/20">
         <button id="sc-prev" type="button" title="Previous period" class="h-7 w-7 grid place-items-center rounded-lg text-slate-600 hover:bg-white hover:text-brand transition shrink-0"><span class="material-symbols-outlined text-[18px]">chevron_left</span></button>
         <select id="sc-month" class="bg-transparent outline-none text-sm w-full min-w-0">
-          <option value="" ${lastNMonths(36).some(m => s.from === m.from && s.to === m.to) ? '' : 'selected'}>Custom range</option>
-          ${lastNMonths(36).map(m => `<option value="${m.from}|${m.to}" ${s.from === m.from && s.to === m.to ? 'selected' : ''}>${m.label}</option>`).join('')}
+          <option value="" ${customDates ? 'selected' : ''}>Custom dates</option>
+          <optgroup label="Quick">
+            ${presets.map((p, i) => `<option value="${p.from}|${p.to}" ${!customDates && i === presetIdx ? 'selected' : ''}>${p.label}</option>`).join('')}
+          </optgroup>
+          <optgroup label="Months">
+            ${months.map((m, i) => `<option value="${m.from}|${m.to}" ${!customDates && presetIdx < 0 && i === monthIdx ? 'selected' : ''}>${m.label}</option>`).join('')}
+          </optgroup>
         </select>
         <button id="sc-next" type="button" title="Next period" class="h-7 w-7 grid place-items-center rounded-lg text-slate-600 hover:bg-white hover:text-brand transition shrink-0"><span class="material-symbols-outlined text-[18px]">chevron_right</span></button>
       </div>
     </div>
-    <div>
+    <div class="${customDates ? '' : 'hidden lg:block'}">
       <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">From</label>
-      <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
-        <span class="material-symbols-outlined text-slate-400 text-[16px]">event</span>
-        <input id="sc-from" type="date" value="${s.from}" class="bg-transparent outline-none text-sm w-full" />
+      <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-2.5 md:px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
+        <span class="hidden sm:inline material-symbols-outlined text-slate-400 text-[16px]">event</span>
+        <input id="sc-from" type="date" value="${s.from}" class="bg-transparent outline-none text-sm w-full min-w-0" />
       </div>
     </div>
-    <div>
+    <div class="${customDates ? '' : 'hidden lg:block'}">
       <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">To</label>
-      <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
-        <span class="material-symbols-outlined text-slate-400 text-[16px]">event</span>
-        <input id="sc-to" type="date" value="${s.to}" class="bg-transparent outline-none text-sm w-full" />
+      <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-2.5 md:px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
+        <span class="hidden sm:inline material-symbols-outlined text-slate-400 text-[16px]">event</span>
+        <input id="sc-to" type="date" value="${s.to}" class="bg-transparent outline-none text-sm w-full min-w-0" />
       </div>
     </div>
   `;
 
-  const presets = periodPresets();
   const defaultFrom = monthStartIso();
   const defaultTo   = monthEndIso();
   const filtersDirty = !!s.email || s.from !== defaultFrom || s.to !== defaultTo;
 
   $('#sc-presets').innerHTML = `
-    <span class="text-[11px] uppercase tracking-widest text-slate-500">Quick</span>
+    <span class="hidden md:inline shrink-0 text-[11px] uppercase tracking-widest text-slate-500">Quick</span>
     ${presets.map((p, i) => {
       const on = p.from === s.from && p.to === s.to;
-      return `<button data-preset="${i}" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition ${on ? 'text-brand bg-brand-50 border-brand-200' : 'text-slate-600 border-slate-200 hover:text-brand hover:bg-brand-50'}">${p.label}</button>`;
+      return `<button data-preset="${i}" class="hidden md:inline-block shrink-0 whitespace-nowrap text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition ${on ? 'text-brand bg-brand-50 border-brand-200' : 'text-slate-600 border-slate-200 hover:text-brand hover:bg-brand-50'}">${p.label}</button>`;
     }).join('')}
     ${s.email ? `
-      <button id="sc-view-dash" class="inline-flex items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-lg transition text-brand bg-brand-50 hover:bg-brand-100">
+      <button id="sc-view-dash" class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-lg transition text-brand bg-brand-50 hover:bg-brand-100">
         <span class="material-symbols-outlined text-[12px]">space_dashboard</span>Open Dashboard
         <span class="material-symbols-outlined text-[12px]">arrow_forward</span>
       </button>` : ''}
-    <button id="sc-clear" ${filtersDirty ? '' : 'disabled'} class="inline-flex items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-lg transition ${filtersDirty ? 'text-red-700 bg-red-50 hover:bg-red-100' : 'text-slate-400 bg-slate-50 cursor-not-allowed'}">
+    <button id="sc-clear" ${filtersDirty ? '' : 'disabled'} class="ml-auto md:ml-0 shrink-0 whitespace-nowrap inline-flex items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-lg transition ${filtersDirty ? 'text-red-700 bg-red-50 hover:bg-red-100' : 'text-slate-400 bg-slate-50 cursor-not-allowed'}">
       <span class="material-symbols-outlined text-[12px]">filter_alt_off</span>Clear filters
     </button>
   `;
@@ -2947,10 +3118,12 @@ function renderScorecardControls() {
     const p = presets[+b.dataset.preset];
     state.scorecard.from = p.from;
     state.scorecard.to   = p.to;
+    state.scorecard.customDates = false;
     renderScorecardControls();
     loadScorecard();
   }));
   $('#sc-clear')?.addEventListener('click', () => {
+    state.scorecard.customDates = false;
     state.scorecard.email = '';
     state.scorecard.from  = defaultFrom;
     state.scorecard.to    = defaultTo;
@@ -2973,7 +3146,8 @@ function renderScorecardControls() {
 
   $('#sc-doer').addEventListener('change', e => { state.scorecard.email = e.target.value; loadScorecard(); });
   $('#sc-month').addEventListener('change', e => {
-    if (!e.target.value) return;
+    state.scorecard.customDates = !e.target.value;
+    if (!e.target.value) return renderScorecardControls();   // just reveal From / To
     const [f, t] = e.target.value.split('|');
     state.scorecard.from = f; state.scorecard.to = t;
     renderScorecardControls();
@@ -3020,19 +3194,20 @@ function renderScorecardBody() {
   if (!d) { root.innerHTML = `<div class="bg-white/90 border border-red-100 rounded-2xl p-8 text-center text-sm text-red-700">Could not load scorecard.</div>`; return; }
 
   const k = d.kpis, p = d.previousMonth;
+  const days = dayStats(d.dailyBreakdown);
 
   root.innerHTML = `
     <!-- Doer header card + RELIABILITY SCORE (Scorecard-only) -->
-    <div class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-2xl p-5 shadow-card flex flex-col md:flex-row md:items-center gap-5">
+    <div class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-2xl p-4 md:p-5 shadow-card flex flex-col lg:flex-row lg:items-center gap-3 md:gap-5">
       <div class="flex items-center gap-4 flex-1 min-w-0">
-        <div class="h-14 w-14 rounded-2xl bg-gradient-to-br from-brand-300 to-brand text-white text-base font-black grid place-items-center shadow-sm">${initials(d.doer.name)}</div>
+        <div class="h-11 w-11 md:h-14 md:w-14 shrink-0 rounded-2xl bg-gradient-to-br from-brand-300 to-brand text-white text-base font-black grid place-items-center shadow-sm">${initials(d.doer.name)}</div>
         <div class="flex-1 min-w-0">
-          <h3 class="text-xl font-bold text-slate-900 truncate">${escapeHtml(d.doer.name)}</h3>
+          <h3 class="text-lg md:text-xl font-bold text-slate-900 truncate">${escapeHtml(d.doer.name)}</h3>
           <p class="text-xs text-slate-500 truncate">${escapeHtml(d.doer.department || '—')} · ${escapeHtml(d.doer.email)}</p>
         </div>
       </div>
       <!-- Which days these numbers cover, and what the ▲▼ arrows compare with -->
-      <div class="md:border-l md:border-slate-100 md:pl-5 text-xs leading-relaxed text-slate-600 shrink-0">
+      <div class="lg:border-l lg:border-slate-100 lg:pl-5 text-xs leading-relaxed text-slate-600 shrink-0">
         <div><span class="text-[11px] uppercase tracking-widest text-slate-500">Period</span>
           <b class="num text-slate-800 ml-1">${fmtDate(d.period.from)} → ${fmtDate(d.period.to)}</b> <span class="text-slate-500">· ${d.period.days} days</span></div>
         <div><span class="text-[11px] uppercase tracking-widest text-slate-500">Arrows vs</span>
@@ -3043,22 +3218,31 @@ function renderScorecardBody() {
       ${renderReliabilityScore(d.kpis, d.period.streakFullDays)}
     </div>
 
-    <!-- KPI strip -->
-    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-      ${/* Arrows only on rates: counts (done, late…) aren't comparable while the
-           current period is still running — 22 days of December vs all of November. */ ''}
-      ${scKpi('Tasks due',       fmtNum(k.due),           '', 'text-slate-900',   'bg-slate-50',    'description', '',
-              `planned up to today · <b class="num">${fmtNum(k.notDue)}</b> more scheduled later`)}
-      ${scKpi('Done',            fmtNum(k.done),          '', LEVEL_STYLE[pctLevel(k.completionPct, k.due > 0)].text, 'bg-brand-50', 'task_alt', '',
-              `<b class="num">${fmtNum(k.done)}</b> of <b class="num">${fmtNum(k.due)}</b> tasks done (${k.completionPct}%), on time or late`)}
-      ${scKpi('On time',         fmtNum(k.onTimePct),     p.due ? deltaPill(k.onTimePct, p.onTimePct, '%') : '', LEVEL_STYLE[pctLevel(k.onTimePct, k.due > 0)].text, 'bg-emerald-50', 'verified', '%',
-              `<b class="num">${fmtNum(k.onTime)}</b> of <b class="num">${fmtNum(k.due)}</b> tasks done on time · target ${TARGET_PCT}%`)}
-      ${scKpi('Delayed',         fmtNum(k.delayedPct),    p.due ? deltaPill(k.delayedPct, p.delayedPct, '%', true) : '', LEVEL_STYLE[delayLevel(k.delayedPct, k.due > 0)].text, 'bg-red-50', 'schedule', '%',
-              `<b class="num">${fmtNum(k.delayed)}</b> task${k.delayed === 1 ? '' : 's'} = <span class="text-amber-700 font-semibold">${fmtNum(k.late)} done late</span> + <span class="text-red-700 font-semibold">${fmtNum(k.overdue)} not done</span>`)}
-      ${scKpi('Avg Delay',       Number(k.avgDelayDays).toFixed(1), p.done ? deltaPill(k.avgDelayDays, p.avgDelayDays, 'd', true) : '', 'text-amber-700', 'bg-amber-50', 'timelapse', 'd',
-              k.late ? `days late, on average, for the <b class="num">${fmtNum(k.late)}</b> late task${k.late === 1 ? '' : 's'}` : 'no late tasks')}
-      ${scKpi('Best Streak',     fmtNum(k.bestStreak),    '', 'text-violet-700', 'bg-violet-50', 'local_fire_department', 'd',
-              `working days in a row with every task on time · current <b class="num">${fmtNum(k.currentStreak)}</b>`)}
+    <!-- KPI strip: the same four structured tiles as the Dashboard (2 per row on
+         phones). Arrows only on rates — counts aren't comparable while the
+         current period is still running. -->
+    <div class="tile-grid grid grid-cols-2 xl:grid-cols-4 gap-2.5 md:gap-3">
+      ${kpiTile({ label: 'On time', value: fmtNum(k.onTimePct), suffix: '%', icon: 'verified', iconBg: 'bg-emerald-50', iconColor: 'text-emerald-700',
+          level: pctLevel(k.onTimePct, k.due > 0), levelTip: `${k.onTimePct}% on time · target ${TARGET_PCT}%`,
+          delta: p.due ? deltaPill(k.onTimePct, p.onTimePct, '%') : '',
+          rows: [['Done on time', fmtNum(k.onTime), 'text-emerald-700'], ['Tasks due', fmtNum(k.due)], ['Total done', `${fmtNum(k.done)} · ${k.completionPct}%`]],
+          footer: `Target ${TARGET_PCT}% · ${fmtNum(k.notDue)} scheduled later` })}
+      ${kpiTile({ label: 'Delayed', value: fmtNum(k.delayedPct), suffix: '%', icon: 'schedule', iconBg: 'bg-red-50', iconColor: 'text-red-700',
+          level: delayLevel(k.delayedPct, k.due > 0), levelTip: `${k.delayedPct}% of tasks delayed`,
+          delta: p.due ? deltaPill(k.delayedPct, p.delayedPct, '%', true) : '',
+          rows: [['Done late', `${fmtNum(k.late)} · ${pctOf(k.late, k.due)}%`, 'text-amber-700'],
+                 ['Not done', `${fmtNum(k.overdue)} · ${pctOf(k.overdue, k.due)}%`, 'text-red-700'],
+                 ['Avg delay', k.late ? `${Number(k.avgDelayDays).toFixed(1)} day${Number(k.avgDelayDays) === 1 ? '' : 's'}` : '—']],
+          footer: 'Done late + not done' })}
+      ${kpiTile({ label: 'Delayed days', value: fmtNum(days.delayed), suffix: `of ${fmtNum(days.work)}`, icon: 'event_busy', iconBg: 'bg-amber-50', iconColor: 'text-amber-700',
+          level: delayLevel(pctOf(days.delayed, days.work), days.work > 0), levelTip: `${pctOf(days.delayed, days.work)}% of working days had a delay`,
+          rows: [['Working days', fmtNum(days.work)], ['All on time', fmtNum(days.clean), 'text-emerald-700'], ['With delays', fmtNum(days.delayed), 'text-red-700']],
+          footer: days.delayed
+            ? `<span title="${escapeHtml(days.dates.map(fmtDate).join(', '))}">Delays on ${days.dates.slice(0, 3).map(x => fmtDate(x).slice(0, 5)).join(', ')}${days.dates.length > 3 ? ` and ${days.dates.length - 3} more` : ''}</span>`
+            : 'No delayed days' })}
+      ${kpiTile({ label: 'Streak', value: fmtNum(k.bestStreak), suffix: `day${k.bestStreak === 1 ? '' : 's'}`, icon: 'local_fire_department', iconBg: 'bg-violet-50', iconColor: 'text-violet-700',
+          rows: [['Best streak', `${fmtNum(k.bestStreak)} days`], ['Current streak', `${fmtNum(k.currentStreak)} days`], ['Reliability', `${k.reliability}/100`]],
+          footer: 'Working days in a row with every task on time' })}
     </div>
 
     <!-- 6-month trend + heatmap -->
@@ -3290,7 +3474,7 @@ function renderReliabilityScore(k, streakFullDays = 20) {
   };
 
   return `
-    <div class="bg-gradient-to-br ${grade.glow} border border-slate-100 rounded-xl px-5 py-3 flex items-center gap-4 shrink-0">
+    <div class="bg-gradient-to-br ${grade.glow} border border-slate-100 rounded-xl px-4 md:px-5 py-3 flex items-center gap-3 md:gap-4 shrink-0">
       <div class="text-center">
         <div class="text-[9px] font-semibold uppercase tracking-widest text-slate-500">Reliability</div>
         <div class="flex items-baseline gap-0.5">
@@ -3302,14 +3486,30 @@ function renderReliabilityScore(k, streakFullDays = 20) {
           ${grade.label}
         </div>
       </div>
-      <div class="hidden md:block w-px h-14 bg-slate-200"></div>
-      <div class="hidden md:flex flex-col gap-1 text-[11px]">
-        <div class="flex items-center gap-2 w-52 cursor-help" title="${escapeHtml(partTips.onTime)}"><span class="text-slate-500 w-20">On-time</span><div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full" style="width:${onTimeComp*2}%; background:${grade.bar}"></div></div><span class="num text-slate-700 font-semibold w-11 text-right">${onTimeComp}<span class="text-slate-400 font-normal">/50</span></span></div>
-        <div class="flex items-center gap-2 w-52 cursor-help" title="${escapeHtml(partTips.throughput)}"><span class="text-slate-500 w-20">Throughput</span><div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full" style="width:${compComp*3.33}%; background:${grade.bar}"></div></div><span class="num text-slate-700 font-semibold w-11 text-right">${compComp}<span class="text-slate-400 font-normal">/30</span></span></div>
-        <div class="flex items-center gap-2 w-52 cursor-help" title="${escapeHtml(partTips.consistency)}"><span class="text-slate-500 w-20">Consistency</span><div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full" style="width:${streakComp*5}%; background:${grade.bar}"></div></div><span class="num text-slate-700 font-semibold w-11 text-right">${streakComp}<span class="text-slate-400 font-normal">/20</span></span></div>
+      <div class="w-px h-14 bg-slate-200 shrink-0"></div>
+      <div class="flex flex-1 md:flex-none min-w-0 flex-col gap-1 text-[11px]">
+        <div class="flex items-center gap-2 w-full md:w-52 cursor-help" title="${escapeHtml(partTips.onTime)}"><span class="text-slate-500 w-[4.6rem] md:w-20 shrink-0">On-time</span><div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full" style="width:${onTimeComp*2}%; background:${grade.bar}"></div></div><span class="num text-slate-700 font-semibold w-11 text-right">${onTimeComp}<span class="text-slate-400 font-normal">/50</span></span></div>
+        <div class="flex items-center gap-2 w-full md:w-52 cursor-help" title="${escapeHtml(partTips.throughput)}"><span class="text-slate-500 w-[4.6rem] md:w-20 shrink-0">Throughput</span><div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full" style="width:${compComp*3.33}%; background:${grade.bar}"></div></div><span class="num text-slate-700 font-semibold w-11 text-right">${compComp}<span class="text-slate-400 font-normal">/30</span></span></div>
+        <div class="flex items-center gap-2 w-full md:w-52 cursor-help" title="${escapeHtml(partTips.consistency)}"><span class="text-slate-500 w-[4.6rem] md:w-20 shrink-0">Consistency</span><div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full" style="width:${streakComp*5}%; background:${grade.bar}"></div></div><span class="num text-slate-700 font-semibold w-11 text-right">${streakComp}<span class="text-slate-400 font-normal">/20</span></span></div>
       </div>
     </div>
   `;
+}
+
+// Day view of a daily breakdown — same rules as the Dashboard's server-side
+// day counts: a working day has tasks due; it's "clean" when every due task
+// was done on time and "delayed" when any task was late or isn't done (today
+// with tasks still open is neither — in progress).
+function dayStats(daily) {
+  const out = { work: 0, clean: 0, delayed: 0, dates: [] };
+  for (const d of daily || []) {
+    const due = d.done + d.overdue + d.openToday;
+    if (!due) continue;
+    out.work++;
+    if (d.late || d.overdue) { out.delayed++; out.dates.push(d.date); }
+    else if (d.onTime === due) out.clean++;
+  }
+  return out;
 }
 
 // "4 of 6 due on time · 1 late · 1 not done" — exact counts behind a task's on-time %.
@@ -3317,23 +3517,6 @@ function taskCountsLine(t) {
   return `<b class="text-slate-700">${t.onTime}</b> of ${t.due} due on time · `
        + `<span class="text-amber-700">${t.late} late</span> · <span class="text-red-700">${t.overdue} not done</span>`
        + (t.openToday ? ` · <span class="text-indigo-600">${t.openToday} pending today</span>` : '');
-}
-
-function scKpi(label, value, deltaHtml = '', accent, iconBg, icon, suffix = '', sub = '') {
-  return `
-    <div class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-2xl p-4 shadow-card relative overflow-hidden">
-      <div class="flex items-center justify-between">
-        <div class="h-8 w-8 rounded-xl ${iconBg} grid place-items-center"><span class="material-symbols-outlined text-[16px] ${accent}">${icon}</span></div>
-        <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">${label}</p>
-      </div>
-      <div class="mt-3 flex items-baseline gap-0.5">
-        <span class="text-3xl font-extrabold num ${accent} leading-none tracking-tighter">${value}</span>
-        <span class="text-base font-bold ${accent}">${suffix}</span>
-      </div>
-      ${sub ? `<div class="mt-1.5 text-[11px] text-slate-600 leading-snug">${sub}</div>` : ''}
-      <div class="mt-1 h-5">${deltaHtml}</div>
-    </div>
-  `;
 }
 
 // True 0–100% scale (bar height = on-time %) with a dashed target line, and
@@ -3736,6 +3919,7 @@ function shiftScorecardPeriod(direction) {
     s.from = new Date(Date.parse(s.from) + shift).toISOString().slice(0, 10);
     s.to   = new Date(Date.parse(s.to) + shift).toISOString().slice(0, 10);
   }
+  s.customDates = false;   // the dropdown names the new period when it can
   renderScorecardControls();
   loadScorecard();
 }
@@ -3851,6 +4035,7 @@ function doScorecardExport() {
     `Best streak (working days all on time),${d.kpis.bestStreak}`,
     `Current streak (days),${d.kpis.currentStreak}`,
     `Reliability,${d.kpis.reliability}`,
+    ...(() => { const ds = dayStats(d.dailyBreakdown); return [`Working days,${ds.work}`, `Days with every task on time,${ds.clean}`, `Delayed days,${ds.delayed}`, `Delayed dates,${ds.dates.join(" ")}`]; })(),
     '',
     'Previous-period comparison',
     `Prev On-time %,${d.previousMonth.onTimePct}`,
@@ -3953,7 +4138,7 @@ function renderDoers() {
     const name = d.name || d.email;
     return `
     <tr class="hover:bg-slate-50 transition">
-      <td class="px-4 py-2.5">
+      <td data-col="main" class="px-4 py-2.5">
         <div class="flex items-center gap-3">
           ${avatarHtml(d.name, d.department, { size: 'h-9 w-9 text-xs', muted: inactive })}
           <div class="min-w-0">
@@ -3965,8 +4150,8 @@ function renderDoers() {
           </div>
         </div>
       </td>
-      <td class="px-4 py-2.5 text-sm ${inactive ? 'text-slate-400' : 'text-slate-700'}">${escapeHtml(d.department || '—')}</td>
-      <td class="px-4 py-2.5 whitespace-nowrap">
+      <td data-col="meta" class="px-4 py-2.5 ml-12 md:ml-0 text-sm ${inactive ? 'text-slate-400' : 'text-slate-700'}">${escapeHtml(d.department || '—')}</td>
+      <td data-col="meta" class="px-4 py-2.5 whitespace-nowrap">
         ${tc.total
           ? `<div class="flex items-center gap-3">
               <button type="button" data-tasks="${escapeHtml(d.email)}" title="Open ${escapeHtml(name)}'s tasks" class="min-w-[4.5rem] text-left text-sm font-semibold text-brand-700 hover:underline num">${fmtNum(tc.active)} active</button>
@@ -3975,7 +4160,7 @@ function renderDoers() {
             </div>`
           : '<span class="text-xs text-slate-400">No tasks</span>'}
       </td>
-      <td class="px-3 py-1.5 text-right whitespace-nowrap">
+      <td data-col="action" class="px-3 py-1.5 text-right whitespace-nowrap">
         ${inactive
           ? iconBtn('play_circle', 'Reactivate', `data-activate="${d.id}"`, { aria: `Reactivate ${name}` })
           : iconBtn('pause_circle', 'Deactivate', `data-deactivate="${d.id}"`, { tone: 'warn', aria: `Deactivate ${name}` })}
@@ -4576,7 +4761,7 @@ async function refreshBootstrap() {
   state.user = boot.user;
   state.doers = boot.doers || [];
   state.tasks = boot.tasks || [];
-  state.master = boot.masterWindow?.rows || [];
+  state.master = applyPendingDone(boot.masterWindow?.rows || []);
 }
 
 async function syncAll() {
