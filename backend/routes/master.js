@@ -45,7 +45,8 @@ router.get('/', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Ad-hoc range lookup (used by Scorecard heatmap drill-in for historical dates).
+// Ad-hoc range lookup (used by Scorecard heatmap drill-in for historical dates,
+// and by the Dashboard "Delayed" drill with pending=1 → only not-Done rows).
 // Queries master_checklist + archive so dates outside the bootstrap window
 // (typically archived Done rows older than 30 days) are reachable.
 router.get('/range', async (req, res, next) => {
@@ -55,11 +56,15 @@ router.get('/range', async (req, res, next) => {
 
     const targetEmail = req.user.isAdmin ? (email || null) : req.user.email;
     const params = [from, to];
-    let emailM = '', emailA = '';
+    let filterM = '', filterA = '';
     if (targetEmail) {
       params.push(targetEmail);
-      emailM = `and m.doer_email = $${params.length}`;
-      emailA = `and a.doer_email = $${params.length}`;
+      filterM = `and m.doer_email = $${params.length}`;
+      filterA = `and a.doer_email = $${params.length}`;
+    }
+    if (req.query.pending === '1') {
+      filterM += ` and m.status <> 'Done'`;
+      filterA += ` and a.status <> 'Done'`;
     }
 
     const sql = `
@@ -67,12 +72,12 @@ router.get('/range', async (req, res, next) => {
         select m.id, m.occurrence_key, m.task_id, m.doer_email, m.planned_date,
                m.actual_date, m.freq, ${COMPUTED_STATUS_SQL} as status
           from master_checklist m
-         where m.planned_date between $1 and $2 ${emailM}
+         where m.planned_date between $1 and $2 ${filterM}
         union all
         select a.id, a.occurrence_key, a.task_id, a.doer_email, a.planned_date,
                a.actual_date, a.freq, a.status
           from archive a
-         where a.planned_date between $1 and $2 ${emailA}
+         where a.planned_date between $1 and $2 ${filterA}
       )
       select c.*, t.task_name
         from combined c

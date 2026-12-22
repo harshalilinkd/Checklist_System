@@ -15,6 +15,7 @@ const tasksRoute = require('./routes/tasks');
 const doersRoute = require('./routes/doers');
 const adminRoute = require('./routes/admin');
 const scorecardRoute = require('./routes/scorecard');
+const dashboardRoute = require('./routes/dashboard');
 const holidaysRoute = require('./routes/holidays');
 const { runArchiveJob } = require('./jobs/archive');
 const { runExtendJob } = require('./jobs/extend-occurrences');
@@ -76,6 +77,7 @@ app.use('/api/doers',     requireAuth, doersRoute);
 // The route file does its own auth for those sub-paths.
 app.use('/api/admin',     (req, res, next) => req.path.startsWith('/cron/') ? next() : requireAuth(req, res, next), adminRoute);
 app.use('/api/scorecard', requireAuth, scorecardRoute);
+app.use('/api/dashboard', requireAuth, dashboardRoute);
 app.use('/api/holidays',  requireAuth, holidaysRoute);
 
 // Error handler — runs for any next(err) above.

@@ -80,7 +80,13 @@ case
 end
 ```
 
-`TODAY` is `(now() at time zone 'Asia/Kolkata')::date` — see [backend/db.js](backend/db.js) `TODAY_SQL`. **All date math is in IST**, not server UTC. When adding new routes that filter by "today", reuse `TODAY_SQL`. Frontend `todayIso()` / `addDaysIso()` are IST too — never use `toISOString().slice(0,10)` for "today" (it's the UTC date until 05:30 IST).
+The stored column only ever holds `'Done'` or `'Scheduled'` — **never** test `status = 'Delayed'` on raw rows (that bug hid every overdue task from the Scorecard). Derive lateness from dates.
+
+`TODAY` is `(now() at time zone 'Asia/Kolkata')::date` — see [backend/db.js](backend/db.js) `TODAY_SQL`.
+
+### Performance vocabulary (Dashboard + Scorecard share it)
+
+[backend/lib/perf.js](backend/lib/perf.js) `classify()` puts every occurrence in exactly one bucket: **onTime** (Done, `actual_date <= planned_date`), **late** (Done after planned), **overdue** (not Done, planned < today), **openToday**, **notDue** (planned > today). Then `done = onTime + late`, `due = done + overdue + openToday`, **On-time % = onTime ÷ done**, **Completion % = done ÷ due** (future tasks never count against anyone). `pct()` (and frontend `pctOf()`) never rounds to 100%/0% unless exact, so "1 late of 248" reads 99%. [backend/routes/dashboard.js](backend/routes/dashboard.js) re-implements the same buckets in SQL — keep the two in sync. Chart colours are shared via `PERF_COLORS` in the frontend: teal on time, amber late, pink overdue, indigo open today, slate not yet due. **All date math is in IST**, not server UTC. When adding new routes that filter by "today", reuse `TODAY_SQL`. Frontend `todayIso()` / `addDaysIso()` are IST too — never use `toISOString().slice(0,10)` for "today" (it's the UTC date until 05:30 IST).
 
 ### Completion is permanent
 
@@ -100,9 +106,11 @@ When a task is created or extended, [backend/lib/occurrences.js](backend/lib/occ
 - Window = `planned_date BETWEEN today-10 AND today+30` (constants in [backend/routes/bootstrap.js](backend/routes/bootstrap.js): `WINDOW_DAYS_BEFORE / WINDOW_DAYS_AFTER`)
 - Cap at 20,000 rows (`WINDOW_LIMIT`)
 - Non-admin users get the rows further filtered by `doer_email = self`
-- Frontend then does in-memory filtering for all KPI cards and table views — **does not re-hit `/api/bootstrap` per filter**
+- Frontend then does in-memory filtering for the Master Checklist / Tasks views — **does not re-hit `/api/bootstrap` per filter**
 
-This is why the date range matters: anything outside the window won't be in `state.master`. The Scorecard heatmap drill-in uses `GET /api/master/range` to fetch out-of-window rows on demand from `master_checklist + archive` UNIONed.
+This is why the date range matters: anything outside the window won't be in `state.master`. The Scorecard heatmap drill-in uses `GET /api/master/range` to fetch out-of-window rows on demand from `master_checklist + archive` UNIONed (`pending=1` returns only not-Done rows — used by the Dashboard "Delayed" drill).
+
+**The Dashboard does NOT compute from `state.master`.** It used to, which made On-Time % read 100% for doers whose late work was older than 10 days. Its KPIs, department bars, donut and "Late & overdue by doer" list now come from `GET /api/dashboard/summary?from=&to=` (admin-only, per-doer counts aggregated in SQL over master + archive, so any period is exact). The period defaults to the **current calendar month** (`state.filters.dashFrom/dashTo = ''` means default) — the same default as the Scorecard. Doer/Department filters are applied client-side to the per-doer summary rows; a period change refetches. `switchView('dashboard')` (also used by Sync) always refetches.
 
 ### Caching
 
@@ -123,33 +131,37 @@ Admin-only per-doer performance report at `GET /api/scorecard/:email?from=&to=`.
 **Response shape:**
 ```js
 {
-  doer, period: { from, to, days },
-  kpis: { total, done, delayed, onTime, onTimePct, avgDelayDays,
-          bestStreak, currentStreak, completionPct, reliability },
+  doer, period: { from, to, today, days },
+  kpis: { total, due, notDue, done, onTime, late, overdue, openToday,
+          delayed /* = late + overdue */, onTimePct, completionPct, avgDelayDays,
+          bestStreak, currentStreak, reliability, reliabilityParts: { onTime, throughput, consistency } },
   previousMonth: { ...kpis, period },   // same-length window immediately before
-  trend6Months: [ { month, label, onTimePct, done, total } × 6 ],
-  dailyBreakdown: [ { date, total, done, onTime, delayed } × N days ],
-  freqBreakdown: [ { freq, total, done, onTime, late } × freqs ],
-  topTasks: [ { task_id, task_name, count, done, onTime, donePct } × 5 ],
-  bestTasks: [ { task_id, task_name, count, onTimePct } × 3 ],   // ≥3 occurrences, ranked by onTimePct desc
-  worstTasks: [ /* same shape, asc */ ]
+  trend6Months: [ { month, label, onTimePct, onTime, late, done, total } × 6 ],
+  dailyBreakdown: [ { date, total, done, onTime, late, overdue, openToday, notDue, delayed,
+                      avgDelayDays, lastActualDate } × N days ],
+  freqBreakdown: [ { freq, total, done, onTime, late, overdue, openToday, notDue } × freqs ],
+  topTasks: [ { task_id, task_name, count, due, done, onTime, late, overdue, openToday, donePct, onTimePct } × 5 ],
+  bestTasks: [ /* same shape */ × 3 ],    // ≥3 DUE occurrences, ranked by onTimePct (= onTime ÷ due) desc
+  worstTasks: [ /* same shape */ × ≤3 ]   // only tasks < 100%, never one already in bestTasks
 }
 ```
+
+All buckets come from `lib/perf.js` (see *Performance vocabulary*). Streaks count **tasks** (not days) in planned-date order; a late completion **or an overdue task** breaks the streak, today's open and future tasks are skipped. Month math uses UTC-midnight dates so it's identical on an IST dev box and on Vercel (UTC).
 
 **Reliability Score (composite 0–100)** — computed backend-side in `routes/scorecard.js`, a weighted blend of three components. Each has a max contribution to the final 100-point score:
 
 | Component | Max pts | Measures | Formula |
 |---|---|---|---|
-| **On-time** | up to **50** | % of *completed* tasks finished on or before planned | `0.5 × onTimePct` |
-| **Throughput** | up to **30** | % of *scheduled* tasks actually completed (done ÷ total) | `0.3 × completionPct` |
-| **Consistency** | up to **20** | best on-time streak in the period (30-day streak = max) | `0.2 × min(100, bestStreak/30 × 100)` |
+| **On-time** | up to **50** | % of *completed* tasks finished on or before planned | `0.5 × onTime ÷ done` |
+| **Throughput** | up to **30** | % of *due* tasks actually completed (done ÷ due — future tasks excluded) | `0.3 × done ÷ due` |
+| **Consistency** | up to **20** | best on-time streak in the period (30 tasks in a row = max) | `0.2 × min(100, bestStreak/30 × 100)` |
 
-Total: `0.5 × onTimePct + 0.3 × completionPct + 0.2 × streakScore`
+Each part is rounded on its own (`kpis.reliabilityParts`) and `reliability` is their **sum**, so the three bars the UI shows always add up to the score exactly. Each bar has a tooltip with the raw counts behind it.
 
 **Worked example** (score 72 = 35 + 22 + 15):
 - On-time **35/50** → ~70% of completed tasks were on time
-- Throughput **22/30** → ~73% of scheduled tasks got done
-- Consistency **15/20** → roughly a 23-day best streak
+- Throughput **22/30** → ~73% of due tasks got done
+- Consistency **15/20** → a best streak of ~23 tasks in a row on time
 - Total **72/100 → "Strong"**
 
 **Why these three?** Each catches a different failure mode that a single metric would hide:
@@ -171,7 +183,7 @@ The frontend renders three progress bars (`On-time / Throughput / Consistency`) 
 
 The grade pill in the doer header has a native tooltip showing the scale on hover. It's labeled `cursor-help` + `select-none` to signal "info, not button." **It is not clickable** — purely informational badge that summarizes the numeric score in one word.
 
-**Why Dashboard and Scorecard numbers don't match for the same doer:** they're computed over **different time windows**. Dashboard uses the bootstrap window (today−10..today+30, fixed slice in `state.master`). Scorecard uses **the period you picked** in its date controls (default today−30..today). Same formulas, different slices → different numbers. Not a bug.
+**Dashboard and Scorecard numbers match for the same doer + period.** Both default to the current calendar month, use the same buckets/formulas, and read master + archive. "View Scorecard →", leaderboard rows and "Open Dashboard →" copy the doer **and the period** across, so the jump lands on identical numbers. If they ever differ for the same doer and dates, that's a bug.
 
 **Cross-view doer sync:** `syncDoer(email)` keeps `state.filters.dashDoer` and `state.scorecard.email` in lockstep. Picking a doer on Dashboard, then switching to Scorecards, auto-loads their scorecard. Triggered from:
 - Dashboard filter Doer dropdown
@@ -223,6 +235,7 @@ All views render from `state.*` in memory. The only network calls are:
 - `/api/tasks` / `/api/doers` CRUD from modals
 - `/api/master/range` for Scorecard heatmap drill-ins
 - `/api/scorecard/:email` for the Scorecards tab
+- `/api/dashboard/summary` for the Dashboard (per-doer counts for the selected period)
 
 `frontend/app.js` and `frontend/styles.css` are legacy from before the single-file rewrite — `index.html` does not reference them.
 
