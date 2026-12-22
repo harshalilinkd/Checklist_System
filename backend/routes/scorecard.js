@@ -45,7 +45,8 @@ function computeKpis(rows, today) {
     total: c.total, due, notDue: c.notDue, done,
     onTime: c.onTime, late: c.late, overdue: c.overdue, openToday: c.openToday,
     delayed: c.late + c.overdue,
-    onTimePct: pct(c.onTime, done),
+    onTimePct: pct(c.onTime, due),
+    delayedPct: pct(c.late + c.overdue, due),
     completionPct: pct(done, due),
     avgDelayDays: c.late ? +(c.lateDays / c.late).toFixed(1) : 0,
   };
@@ -142,7 +143,9 @@ router.get('/:email', async (req, res, next) => {
         onTimePct: k.onTimePct,
         onTime: k.onTime,
         late: k.late,
+        overdue: k.overdue,
         done: k.done,
+        due: k.due,
         total: k.total,
       });
     }
@@ -211,7 +214,7 @@ router.get('/:email', async (req, res, next) => {
       .sort((a, b) => a.onTimePct - b.onTimePct || b.due - a.due).slice(0, 3);
 
     // Reliability score: composite 0–100. Weighted blend:
-    //   50% on-time%     (done on time ÷ done)
+    //   50% on-time quality (done on time ÷ done — undone tasks count in throughput)
     //   30% completion%  (done ÷ due — future tasks excluded)
     //   20% consistency  (best streak of all-on-time working days; 20 days = full)
     // Each part is rounded on its own and the score is their sum, so the three

@@ -7,9 +7,13 @@
 //   openToday — not Done, planned today                 (not late yet)
 //   notDue    — not Done, planned after today           (excluded from every %)
 //
-// "Due" = onTime + late + overdue + openToday. Percentages:
-//   On-time %    = onTime / (onTime + late)      — quality of what got done
+// "Due" = onTime + late + overdue + openToday. Percentages are shares of DUE
+// tasks, so on time + late + not done (+ pending today) add up to 100%:
+//   On-time %    = onTime / due                  — a task never done isn't "on time"
+//   Delayed      = late + overdue                — done late or not done at all
 //   Completion % = (onTime + late) / due         — never penalises future tasks
+// (Only the Reliability score's on-time part uses onTime / done — "quality of
+// what got done" — because its throughput part already counts undone tasks.)
 
 function classify(r, today) {
   if (r.status === 'Done') return (r.actual_date || r.planned_date) <= r.planned_date ? 'onTime' : 'late';

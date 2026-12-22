@@ -385,7 +385,7 @@
           <h2 class="text-xl font-bold tracking-tight text-slate-900">Dashboard</h2>
         </div>
         <div class="text-right leading-tight shrink-0" title="When these numbers were loaded. Use Sync (top right) to refresh.">
-          <div class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Data as of</div>
+          <div class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Last updated</div>
           <div class="text-sm font-semibold text-slate-800 num" id="dash-updated">—</div>
           <div class="text-[11px] text-slate-500 num hidden sm:block" id="dash-compare"></div>
         </div>
@@ -401,66 +401,65 @@
         <!-- KPI tiles injected by renderDashboard() -->
       </div>
 
-      <!-- Who needs attention + composition. items-start: cards keep their
-           natural height (no stretched empty space). -->
-      <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
-        <!-- Late & overdue by doer -->
-        <div class="xl:col-span-2 bg-white border border-slate-100 rounded-[20px] p-6 shadow-card">
-          <div class="flex items-start justify-between mb-4 gap-4">
-            <div>
-              <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-500">Needs attention</p>
-              <h3 class="text-lg font-bold text-slate-900 mt-0.5">Late &amp; overdue by doer</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Most overdue + done-late tasks first · click a doer for their scorecard</p>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span id="leaderboard-count" class="text-[11px] text-slate-500 uppercase tracking-widest">—</span>
-              <button id="leaderboard-toggle" class="inline-flex items-center gap-1 text-xs font-semibold text-brand bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg transition">
-                <span class="material-symbols-outlined text-[14px]" id="leaderboard-toggle-icon">expand_more</span>
-                <span id="leaderboard-toggle-label">Show all</span>
-              </button>
-            </div>
+      <!-- Full-width cards so the page stays balanced whatever the filter:
+           the doer list is hidden when one doer is picked, and the department
+           list when only one department is left (each would just repeat the
+           tiles). -->
+
+      <!-- Late & overdue by doer -->
+      <div id="dash-attention-card" class="bg-white border border-slate-100 rounded-[20px] p-6 shadow-card">
+        <div class="flex items-start justify-between mb-4 gap-4">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-500">Needs attention</p>
+            <h3 class="text-lg font-bold text-slate-900 mt-0.5">Who has delayed tasks</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Most delayed first · click a name to see their scorecard</p>
           </div>
-          <div id="leaderboard" class="space-y-2">
-            <!-- rows injected -->
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="leaderboard-count" class="text-[11px] text-slate-500 uppercase tracking-widest">—</span>
+            <button id="leaderboard-toggle" class="inline-flex items-center gap-1 text-xs font-semibold text-brand bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg transition">
+              <span class="material-symbols-outlined text-[14px]" id="leaderboard-toggle-icon">expand_more</span>
+              <span id="leaderboard-toggle-label">Show all</span>
+            </button>
           </div>
         </div>
+        <div id="leaderboard" class="space-y-1">
+          <!-- rows injected -->
+        </div>
+      </div>
 
-        <!-- Status donut -->
-        <div class="bg-white border border-slate-100 rounded-[20px] p-6 shadow-card">
-          <div class="mb-5">
-            <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-500">Status breakdown</p>
-            <h3 class="text-lg font-bold text-slate-900 mt-0.5">Composition</h3>
-          </div>
-          <!-- Donut above its legend: side by side, 4-digit counts squeezed the
-               labels onto three lines in this one-third-width card. -->
-          <div class="flex flex-col items-center gap-5">
-            <div class="relative shrink-0">
-              <div id="donut" class="donut"></div>
-              <div class="absolute inset-0 grid place-items-center pointer-events-none">
-                <div class="text-center">
-                  <div class="text-[10px] font-semibold uppercase tracking-widest text-slate-500" id="donut-center-label">Total</div>
-                  <div class="text-2xl font-black num text-slate-900 leading-tight" id="donut-center-value">—</div>
-                  <div class="text-[11px] text-slate-500 mt-0.5" id="donut-center-sub">tasks</div>
-                </div>
+      <!-- Status breakdown: donut · legend · completed / open, side by side -->
+      <div class="bg-white border border-slate-100 rounded-[20px] p-6 shadow-card">
+        <div class="mb-4">
+          <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-500">Breakdown</p>
+          <h3 class="text-lg font-bold text-slate-900 mt-0.5">Where the tasks stand</h3>
+        </div>
+        <div class="flex flex-col md:flex-row md:items-center gap-6">
+          <div class="relative shrink-0 self-center">
+            <div id="donut" class="donut"></div>
+            <div class="absolute inset-0 grid place-items-center pointer-events-none">
+              <div class="text-center">
+                <div class="text-[10px] font-semibold uppercase tracking-widest text-slate-500" id="donut-center-label">Total</div>
+                <div class="text-2xl font-black num text-slate-900 leading-tight" id="donut-center-value">—</div>
+                <div class="text-[11px] text-slate-500 mt-0.5" id="donut-center-sub">tasks</div>
               </div>
             </div>
-            <div id="donut-legend" class="w-full space-y-2 text-sm">
-              <!-- legend injected -->
-            </div>
           </div>
-          <div class="mt-5 pt-5 border-t border-slate-100 grid grid-cols-2 gap-3" id="donut-strip">
+          <div id="donut-legend" class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2.5 text-sm">
+            <!-- legend injected -->
+          </div>
+          <div class="md:w-52 shrink-0 grid grid-cols-2 md:grid-cols-1 gap-4 pt-4 md:pt-0 border-t md:border-t-0 md:border-l border-slate-100 md:pl-6" id="donut-strip">
             <!-- injected -->
           </div>
         </div>
       </div>
 
-      <!-- Department-wise performance (full width, lowest on-time first) -->
-      <div class="bg-white border border-slate-100 rounded-[20px] p-6 shadow-card">
+      <!-- Department-wise performance (lowest on-time first) -->
+      <div id="dash-dept-card" class="bg-white border border-slate-100 rounded-[20px] p-6 shadow-card">
         <div class="flex items-start justify-between mb-4 gap-4">
           <div>
             <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-500">By department</p>
-            <h3 class="text-lg font-bold text-slate-900 mt-0.5">Department-wise performance</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Lowest on-time % first · colour = on-time vs target</p>
+            <h3 class="text-lg font-bold text-slate-900 mt-0.5">Department performance</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Lowest on-time first · colour shows on-time against the target</p>
           </div>
           <div class="flex items-center gap-3 shrink-0">
             <div class="text-right">
@@ -478,9 +477,9 @@
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3 text-xs text-slate-600">
           <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm" style="background:#2ba79c"></span>Done on time</span>
           <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm" style="background:#e4a63f"></span>Done late</span>
-          <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm" style="background:#d76a95"></span>Overdue</span>
-          <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm" style="background:#6c7fd6"></span>Open today</span>
-          <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm" style="background:#cbd5e1"></span>Upcoming</span>
+          <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm" style="background:#d76a95"></span>Not done</span>
+          <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm" style="background:#6c7fd6"></span>Pending today</span>
+          <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm" style="background:#cbd5e1"></span>Scheduled later</span>
         </div>
 
         <div id="dept-perf" class="space-y-1">
@@ -1385,9 +1384,10 @@ function renderDashFilters() {
 }
 
 // Sum per-doer summary rows into one set of counts. Same definitions as the
-// Scorecard (backend lib/perf.js):
-//   done = on time + late · due = done + overdue + open today (future excluded)
-//   On-Time % = on time ÷ done · Completion % = done ÷ due
+// Scorecard (backend lib/perf.js). Every due task is in exactly one bucket, so
+// the shares add up to 100%:
+//   due = on time + done late + not done (overdue) + pending today
+//   On time % = on time ÷ due · Delayed = done late + not done
 function computeKpis(rows) {
   const t = { onTime: 0, late: 0, lateDays: 0, overdue: 0, openToday: 0, doneToday: 0, notDue: 0, upcoming: 0 };
   for (const r of rows) {
@@ -1397,15 +1397,22 @@ function computeKpis(rows) {
   }
   const done = t.onTime + t.late;
   const due = done + t.overdue + t.openToday;
+  const delayed = t.late + t.overdue;
   return {
-    ...t, done, due,
-    onTimePct: pctOf(t.onTime, done),
+    ...t, done, due, delayed,
+    onTimePct:   pctOf(t.onTime, due),
+    latePct:     pctOf(t.late, due),
+    notDonePct:  pctOf(t.overdue, due),
+    delayedPct:  pctOf(delayed, due),
     completionPct: pctOf(done, due),
     avgDelay: t.late ? (t.lateDays / t.late).toFixed(1) : '0.0',
     doerCount: rows.length,
     doersOverdue: rows.filter(r => r.overdue > 0).length,
+    doersDelayed: rows.filter(r => r.late + r.overdue > 0).length,
   };
 }
+// Due tasks for one summary row (on time + late + not done + pending today).
+const rowDue = (r) => r.on_time + r.late + r.overdue + r.open_today;
 
 // Target for On-Time % and Completion %. Drives the green / amber / red
 // colouring on the Dashboard — change here if the business target changes.
@@ -1420,6 +1427,12 @@ const LEVEL_STYLE = {
 function pctLevel(pct, hasData) {
   if (!hasData) return 'none';
   return pct >= TARGET_PCT ? 'good' : pct >= TARGET_PCT - 15 ? 'warn' : 'bad';
+}
+// Mirror image for "bad" shares (delayed / late): fine while on-time can
+// still reach the target (≤ 10%), amber up to 25%, red beyond.
+function delayLevel(pct, hasData) {
+  if (!hasData) return 'none';
+  return pct <= 100 - TARGET_PCT ? 'good' : pct <= 100 - TARGET_PCT + 15 ? 'warn' : 'bad';
 }
 
 // KPI tile. `level` colours the value + status dot (omit for neutral tiles);
@@ -1471,12 +1484,12 @@ function paintDashHeader() {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const name = userFirstName();
-  $('#dash-greeting').innerHTML = `<span class="font-semibold text-slate-700">${greeting}${name ? ', ' + escapeHtml(name) : ''}</span> · Performance across all doers and frequencies`;
+  $('#dash-greeting').innerHTML = `<span class="font-semibold text-slate-700">${greeting}${name ? ', ' + escapeHtml(name) : ''}</span> · How your team's tasks are going`;
   const s = state.dash;
   $('#dash-updated').textContent = s.loading ? 'Loading…'
     : s.loadedAt ? `Today, ${s.loadedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : '—';
   const prev = s.data?.previous;
-  $('#dash-compare').textContent = prev && !s.loading ? `Arrows compare with ${fmtDate(prev.from)} → ${fmtDate(prev.to)}` : '';
+  $('#dash-compare').textContent = prev && !s.loading ? `▲▼ = change vs ${fmtDate(prev.from)} → ${fmtDate(prev.to)}` : '';
 }
 
 function renderDashboard() {
@@ -1488,6 +1501,7 @@ function renderDashboard() {
     $('#dept-count').textContent = '—';
     $('#dept-perf').innerHTML = $('#leaderboard').innerHTML = '';
     $('#dept-toggle').style.display = $('#leaderboard-toggle').style.display = 'none';
+    $('#dash-attention-card').hidden = $('#dash-dept-card').hidden = true;
     $('#donut').style.background = 'conic-gradient(#e2e8f0 0% 100%)';
     $('#donut-center-value').textContent = '—';
     $('#donut-legend').innerHTML = $('#donut-strip').innerHTML = '';
@@ -1515,37 +1529,39 @@ function renderDashboard() {
   const p = computeKpis(dashDoerRows(state.dash.data.previous.doers));
   const today = todayIso();
   const todayInPeriod = from <= today && today <= to;
-  const late = `<span class="font-semibold text-amber-700">${fmtNum(k.late)} late</span>`;
-  const onTimeLevel = pctLevel(k.onTimePct, k.done > 0);
-  const compLevel   = pctLevel(k.completionPct, k.due > 0);
-  const avgLevel    = !k.done ? 'none' : k.late === 0 ? 'good' : +k.avgDelay <= 1 ? 'warn' : 'bad';
+  const b = (n) => `<b class="num">${fmtNum(n)}</b>`;
+  const tasks = (n) => `task${n === 1 ? '' : 's'}`;
+  const days = (d) => `${d} day${d === '1.0' ? '' : 's'}`;
+  const pastPeriod = to < today;
 
+  // Six tiles that read like a sentence for the MD: of the tasks due, how many
+  // were done on time, how many were delayed (done late + not done), and
+  // what's still pending today. The shares add up to 100%.
   $('#kpi-grid').innerHTML = [
-    kpiTile({ label: 'On-Time %',       value: fmtNum(k.onTimePct),     suffix: '%', icon: 'verified',    iconBg: 'bg-emerald-50', iconColor: 'text-emerald-700',
-              level: onTimeLevel, levelTip: `${k.onTimePct}% vs target ${TARGET_PCT}%`,
-              delta: dashDelta(k.onTimePct, p.onTimePct, p.done > 0, '%'),
-              detail: `<b class="num">${fmtNum(k.onTime)}</b> of <b class="num">${fmtNum(k.done)}</b> done on time · ${late}`,
-              hint: `Target ${TARGET_PCT}% · done on or before the planned date` }),
-    kpiTile({ label: 'Completion Rate', value: fmtNum(k.completionPct), suffix: '%', icon: 'trending_up', iconBg: 'bg-brand-50',   iconColor: 'text-brand',
-              level: compLevel, levelTip: `${k.completionPct}% vs target ${TARGET_PCT}%`,
-              delta: dashDelta(k.completionPct, p.completionPct, p.due > 0, '%'),
-              detail: `<b class="num">${fmtNum(k.done)}</b> of <b class="num">${fmtNum(k.due)}</b> due tasks done`,
-              hint: `Target ${TARGET_PCT}% · ${fmtNum(k.notDue)} not yet due` }),
-    kpiTile({ label: 'Delayed',         value: fmtNum(k.overdue),                    icon: 'priority_high', iconBg: 'bg-red-50',   iconColor: 'text-red-700',
-              level: k.due ? (k.overdue ? 'bad' : 'good') : 'none', levelTip: k.overdue ? `${k.overdue} tasks past due and not done` : 'Nothing overdue',
-              detail: `past due, not done yet · <b class="num">${fmtNum(k.doersOverdue)}</b> doer${k.doersOverdue === 1 ? '' : 's'}`,
-              hint: k.overdue ? 'Click to view these tasks' : 'Nothing overdue', drillStatus: k.overdue ? 'Delayed' : '' }),
-    kpiTile({ label: 'Avg Delay',       value: k.avgDelay,              suffix: 'd', icon: 'timelapse',   iconBg: 'bg-amber-50',   iconColor: 'text-amber-700',
-              level: avgLevel, levelTip: 'Green = no late completions · amber = up to 1 day on average · red = more',
-              delta: dashDelta(k.avgDelay, p.avgDelay, p.done > 0, 'd', true),
-              detail: k.late ? `across <b class="num">${fmtNum(k.late)}</b> late completion${k.late === 1 ? '' : 's'}` : 'no late completions',
-              hint: 'Days between planned and done date' }),
-    kpiTile({ label: 'Doers',           value: fmtNum(k.doerCount),                  icon: 'groups',      iconBg: 'bg-slate-100',  iconColor: 'text-slate-600',
-              detail: `<b class="num">${fmtNum(k.doersOverdue)}</b> with overdue tasks`,
-              hint: 'Doers with tasks in this period' }),
-    kpiTile({ label: "Today's Tasks",   value: todayInPeriod ? fmtNum(k.openToday) : '—', icon: 'today', iconBg: 'bg-brand-50',   iconColor: 'text-brand',
-              detail: todayInPeriod ? `<b class="num">${fmtNum(k.openToday)}</b> of <b class="num">${fmtNum(k.openToday + k.doneToday)}</b> still open` : 'today is outside this period',
-              hint: todayInPeriod ? "Click to view today's tasks" : 'Pick a period that includes today', drillStatus: todayInPeriod ? 'Today' : '' }),
+    kpiTile({ label: 'Tasks due',     value: fmtNum(k.due),            icon: 'assignment',    iconBg: 'bg-slate-100',  iconColor: 'text-slate-600',
+              detail: pastPeriod ? 'planned in this period' : 'planned up to today',
+              hint: k.notDue ? `${fmtNum(k.notDue)} more scheduled later in this period` : `${fmtNum(k.doerCount)} people` }),
+    kpiTile({ label: 'On time',       value: fmtNum(k.onTimePct), suffix: '%', icon: 'verified', iconBg: 'bg-emerald-50', iconColor: 'text-emerald-700',
+              level: pctLevel(k.onTimePct, k.due > 0), levelTip: `${k.onTimePct}% on time · target ${TARGET_PCT}%`,
+              delta: dashDelta(k.onTimePct, p.onTimePct, p.due > 0, '%'),
+              detail: `${b(k.onTime)} of ${b(k.due)} ${tasks(k.due)} done on time`,
+              hint: `Target ${TARGET_PCT}%` }),
+    kpiTile({ label: 'Delayed',       value: fmtNum(k.delayedPct), suffix: '%', icon: 'schedule', iconBg: 'bg-red-50', iconColor: 'text-red-700',
+              level: delayLevel(k.delayedPct, k.due > 0), levelTip: `${k.delayedPct}% of tasks delayed`,
+              delta: dashDelta(k.delayedPct, p.delayedPct, p.due > 0, '%', true),
+              detail: `${b(k.delayed)} ${tasks(k.delayed)} = ${fmtNum(k.late)} done late + ${fmtNum(k.overdue)} not done`,
+              hint: k.doerCount === 1 ? (k.delayed ? 'This person had delays' : 'No delays') : `${fmtNum(k.doersDelayed)} of ${fmtNum(k.doerCount)} people had delays` }),
+    kpiTile({ label: 'Done late',     value: fmtNum(k.latePct), suffix: '%', icon: 'timelapse', iconBg: 'bg-amber-50', iconColor: 'text-amber-700',
+              level: delayLevel(k.latePct, k.due > 0), levelTip: `${k.latePct}% of tasks done after their date`,
+              detail: `${b(k.late)} ${tasks(k.late)} done after the planned date`,
+              hint: k.late ? `${days(k.avgDelay)} late on average` : 'No late tasks' }),
+    kpiTile({ label: 'Not done',      value: fmtNum(k.notDonePct), suffix: '%', icon: 'priority_high', iconBg: 'bg-red-50', iconColor: 'text-red-700',
+              level: k.due ? (k.overdue ? 'bad' : 'good') : 'none', levelTip: k.overdue ? `${k.overdue} tasks past their date and still not done` : 'Nothing pending past its date',
+              detail: `${b(k.overdue)} ${tasks(k.overdue)} past the date, still pending`,
+              hint: k.overdue ? 'Click to see them' : 'All past tasks are done', drillStatus: k.overdue ? 'Delayed' : '' }),
+    kpiTile({ label: 'Pending today', value: todayInPeriod ? fmtNum(k.openToday) : '—', icon: 'today', iconBg: 'bg-brand-50', iconColor: 'text-brand',
+              detail: todayInPeriod ? `of ${b(k.openToday + k.doneToday)} ${tasks(k.openToday + k.doneToday)} due today` : 'today is outside this period',
+              hint: todayInPeriod ? "Not late yet · click to see them" : 'Pick a period that includes today', drillStatus: todayInPeriod && k.openToday ? 'Today' : '' }),
   ].join('');
 
   // Click-to-drill: jump to Master Checklist filtered by the card's status,
@@ -1578,6 +1594,8 @@ function renderDashboard() {
     el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); drill(); } });
   });
 
+  // One doer picked → the doer list would be a single row repeating the tiles.
+  $('#dash-attention-card').hidden = !!state.filters.dashDoer;
   renderLeaderboard(rows);
   renderDonut(k);
   renderDeptPerformance(rows);
@@ -1602,11 +1620,13 @@ function renderDeptPerformance(rows) {
     if (!byDept.has(dept)) byDept.set(dept, []);
     byDept.get(dept).push(r);
   }
-  const rank = (k) => k.done ? k.onTimePct : 101;
+  const rank = (k) => k.due ? k.onTimePct : 101;
   const sorted = [...byDept.entries()]
     .map(([name, list]) => [name, computeKpis(list)])
     .sort((a, b) => rank(a[1]) - rank(b[1]) || b[1].overdue - a[1].overdue || b[1].due - a[1].due);
   $('#dept-count').textContent = fmtNum(sorted.length);
+  // A single department would just repeat the tiles — hide the card.
+  $('#dash-dept-card').hidden = sorted.length <= 1;
 
   const expanded = state.deptExpanded || false;
   paintListToggle('dept', sorted.length, expanded, 'Show lowest 5', () => {
@@ -1620,19 +1640,19 @@ function renderDeptPerformance(rows) {
   }
 
   $('#dept-perf').innerHTML = (expanded ? sorted : sorted.slice(0, 5)).map(([name, k]) => {
-    const level = pctLevel(k.onTimePct, k.done > 0);
+    const level = pctLevel(k.onTimePct, k.due > 0);
     const st = LEVEL_STYLE[level];
     const segs = [
       { label: 'On time',    n: k.onTime,    color: PERF_COLORS.onTime },
       { label: 'Late',       n: k.late,      color: PERF_COLORS.late },
-      { label: 'Overdue',    n: k.overdue,   color: PERF_COLORS.overdue },
-      { label: 'Open today', n: k.openToday, color: PERF_COLORS.today },
-      { label: 'Upcoming',   n: k.upcoming,  color: PERF_COLORS.notDue },
+      { label: 'Not done',        n: k.overdue,   color: PERF_COLORS.overdue },
+      { label: 'Pending today',   n: k.openToday, color: PERF_COLORS.today },
+      { label: 'Scheduled later', n: k.upcoming,  color: PERF_COLORS.notDue },
     ].filter(s => s.n > 0);
     const segTotal = segs.reduce((a, s) => a + s.n, 0);
     return `
       <div class="flex items-stretch gap-3 px-2 py-2.5 rounded-xl hover:bg-slate-50 transition">
-        <span class="w-1.5 shrink-0 rounded-full ${st.bar}" title="${k.done ? `${k.onTimePct}% on time vs target ${TARGET_PCT}%` : 'Nothing completed yet'}"></span>
+        <span class="w-1.5 shrink-0 rounded-full ${st.bar}" title="${k.due ? `${k.onTimePct}% on time vs target ${TARGET_PCT}%` : 'Nothing due yet'}"></span>
         <div class="flex-1 min-w-0">
           <div class="flex items-center justify-between mb-1.5 gap-3">
             <div class="flex items-center gap-2 min-w-0">
@@ -1640,7 +1660,7 @@ function renderDeptPerformance(rows) {
               <span class="text-[11px] text-slate-500 whitespace-nowrap">${fmtNum(k.doerCount)} doer${k.doerCount === 1 ? '' : 's'}</span>
             </div>
             <div class="text-right shrink-0 whitespace-nowrap">
-              <span class="text-base font-bold num ${st.text}">${k.done ? k.onTimePct + '%' : '—'}</span>
+              <span class="text-base font-bold num ${st.text}">${k.due ? k.onTimePct + '%' : '—'}</span>
               <span class="text-[11px] text-slate-500">on time</span>
               <span class="text-sm font-semibold num text-slate-700 ml-3">${k.completionPct}%</span>
               <span class="text-[11px] text-slate-500">done</span>
@@ -1650,11 +1670,11 @@ function renderDeptPerformance(rows) {
             ${segs.map(s => `<div style="width:${(s.n / segTotal) * 100}%; background:${s.color}" title="${s.label}: ${s.n}"></div>`).join('')}
           </div>
           <div class="mt-1 text-xs text-slate-500 num">
-            <b class="text-slate-700">${fmtNum(k.done)}</b> of ${fmtNum(k.due)} due done
+            <b class="text-slate-700">${fmtNum(k.done)}</b> of ${fmtNum(k.due)} tasks done
             · <span class="text-emerald-700">${fmtNum(k.onTime)} on time</span>
             · <span class="text-amber-700">${fmtNum(k.late)} late</span>
-            · <span class="text-red-700">${fmtNum(k.overdue)} overdue</span>
-            ${k.openToday ? `· <span class="text-indigo-600">${fmtNum(k.openToday)} open today</span>` : ''}
+            · <span class="text-red-700">${fmtNum(k.overdue)} not done</span>
+            ${k.openToday ? `· <span class="text-indigo-600">${fmtNum(k.openToday)} pending today</span>` : ''}
           </div>
         </div>
       </div>
@@ -1666,8 +1686,8 @@ function renderDonut(k) {
   const slices = [
     { label: 'Done on time',         value: k.onTime,    color: PERF_COLORS.onTime },
     { label: 'Done late',            value: k.late,      color: PERF_COLORS.late },
-    { label: 'Overdue (not done)',   value: k.overdue,   color: PERF_COLORS.overdue },
-    { label: 'Open today',           value: k.openToday, color: PERF_COLORS.today },
+    { label: 'Not done (past date)', value: k.overdue,   color: PERF_COLORS.overdue },
+    { label: 'Pending today',        value: k.openToday, color: PERF_COLORS.today },
   ];
   const total = k.due;   // donut = every DUE task; future tasks are listed below it
   let cursor = 0;
@@ -1683,32 +1703,27 @@ function renderDonut(k) {
   $('#donut-center-value').textContent = total ? fmtNum(k.done) : '0';
   $('#donut-center-sub').innerHTML = total ? `of <span class="num font-semibold">${fmtNum(total)}</span> due` : 'in this period';
 
-  $('#donut-legend').innerHTML = slices.map(s => `
-      <div class="flex items-center gap-2.5">
-        <span class="h-2.5 w-2.5 rounded-sm shrink-0" style="background:${s.color}"></span>
-        <span class="text-slate-700 text-xs flex-1">${s.label}</span>
-        <span class="text-xs font-bold text-slate-900 num">${fmtNum(s.value)}</span>
-        <span class="text-[11px] text-slate-500 num w-9 text-right">${pctOf(s.value, total)}%</span>
-      </div>
-    `).join('') + `
-      <div class="flex items-center gap-2.5 border-t border-slate-100 pt-2">
-        <span class="h-2.5 w-2.5 rounded-sm shrink-0" style="background:${PERF_COLORS.notDue}"></span>
-        <span class="text-slate-600 text-xs flex-1">Not yet due</span>
-        <span class="text-xs font-bold text-slate-600 num">${fmtNum(k.notDue)}</span>
-        <span class="w-9"></span>
+  const legendRow = (color, label, value, pct, muted = false) => `
+      <div class="flex items-center gap-2.5 py-1 border-b border-slate-100">
+        <span class="h-2.5 w-2.5 rounded-sm shrink-0" style="background:${color}"></span>
+        <span class="${muted ? 'text-slate-500' : 'text-slate-700'} text-sm flex-1 whitespace-nowrap">${label}</span>
+        <span class="text-sm font-bold ${muted ? 'text-slate-500' : 'text-slate-900'} num">${fmtNum(value)}</span>
+        <span class="text-xs text-slate-500 num w-10 text-right">${pct}</span>
       </div>`;
+  $('#donut-legend').innerHTML = slices.map(s => legendRow(s.color, s.label, s.value, `${pctOf(s.value, total)}%`)).join('')
+    + legendRow(PERF_COLORS.notDue, 'Scheduled later', k.notDue, '', true);
 
   // Bottom strip — 2 quick stats: completed (split) and open work (split)
   $('#donut-strip').innerHTML = `
     <div class="flex flex-col">
-      <span class="text-[11px] uppercase tracking-widest text-slate-500">Completed</span>
+      <span class="text-[11px] uppercase tracking-widest text-slate-500">Done</span>
       <span class="text-xl font-bold text-emerald-700 num">${fmtNum(k.done)}</span>
       <span class="text-[11px] text-slate-600 num">${fmtNum(k.onTime)} on time · ${fmtNum(k.late)} late</span>
     </div>
     <div class="flex flex-col">
-      <span class="text-[11px] uppercase tracking-widest text-slate-500">Open work</span>
+      <span class="text-[11px] uppercase tracking-widest text-slate-500">Still pending</span>
       <span class="text-xl font-bold text-red-700 num">${fmtNum(k.overdue + k.openToday)}</span>
-      <span class="text-[11px] text-slate-600 num">${fmtNum(k.overdue)} overdue · ${fmtNum(k.openToday)} today</span>
+      <span class="text-[11px] text-slate-600 num">${fmtNum(k.overdue)} past date · ${fmtNum(k.openToday)} due today</span>
     </div>
   `;
 }
@@ -1719,7 +1734,8 @@ function renderLeaderboard(rows) {
     .filter(r => r.overdue + r.late > 0)
     .sort((a, b) => (b.overdue + b.late) - (a.overdue + a.late) || b.overdue - a.overdue);
   const expanded = state.leaderboardExpanded || false;
-  $('#leaderboard-count').textContent = expanded ? `All ${all.length}` : `Top ${Math.min(5, all.length)} of ${all.length}`;
+  $('#leaderboard-count').textContent = all.length <= 5 ? `${all.length} doer${all.length === 1 ? '' : 's'}`
+    : expanded ? `All ${all.length}` : `Top 5 of ${all.length}`;
   paintListToggle('leaderboard', all.length, expanded, 'Show top 5', () => {
     state.leaderboardExpanded = !state.leaderboardExpanded;
     renderLeaderboard(rows);
@@ -1727,7 +1743,7 @@ function renderLeaderboard(rows) {
 
   const container = $('#leaderboard');
   if (all.length === 0) {
-    container.innerHTML = `<div class="py-12 text-center text-sm text-slate-500"><span class="material-symbols-outlined text-emerald-500 text-4xl">celebration</span><div class="mt-2">No late or overdue tasks in this period.</div></div>`;
+    container.innerHTML = `<div class="py-12 text-center text-sm text-slate-500"><span class="material-symbols-outlined text-emerald-500 text-4xl">celebration</span><div class="mt-2">No delayed tasks in this period.</div></div>`;
     return;
   }
   const maxCount = all[0].overdue + all[0].late;
@@ -1739,7 +1755,7 @@ function renderLeaderboard(rows) {
 
   container.innerHTML = (expanded ? all : all.slice(0, 5)).map((r, idx) => {
     const doer = state.doers.find(d => d.email === r.email);
-    const done = r.on_time + r.late;
+    const due = rowDue(r);
     const slipped = r.overdue + r.late;
     return `
       <div data-leaderboard-email="${escapeHtml(r.email)}" class="flex items-center gap-4 p-3 rounded-xl hover:bg-brand-50/40 transition group cursor-pointer" title="Open ${escapeHtml(doer?.name || r.email)}'s scorecard for this period">
@@ -1747,7 +1763,7 @@ function renderLeaderboard(rows) {
         <div class="h-10 w-10 rounded-full bg-gradient-to-br from-brand-300 to-brand text-white text-xs font-bold grid place-items-center shrink-0 shadow-sm">${initials(doer?.name || r.email)}</div>
         <div class="flex-1 min-w-0">
           <div class="text-sm font-semibold text-slate-900 truncate group-hover:text-brand">${escapeHtml(doer?.name || r.email)}</div>
-          <div class="text-xs text-slate-500 truncate">${escapeHtml(doer?.department || r.email)} · <span class="num">${fmtNum(r.on_time)} of ${fmtNum(done)}</span> done on time</div>
+          <div class="text-xs text-slate-500 truncate">${escapeHtml(doer?.department || r.email)} · <span class="num">${fmtNum(r.on_time)} of ${fmtNum(due)}</span> tasks on time</div>
         </div>
         <div class="flex-1 hidden lg:block max-w-[10rem]">
           <div class="h-2 bg-slate-100 rounded-full overflow-hidden shadow-inner flex" style="width:${(slipped / maxCount) * 100}%">
@@ -1757,7 +1773,7 @@ function renderLeaderboard(rows) {
         </div>
         <div class="text-right shrink-0 w-16">
           <div class="text-xl font-black text-red-700 num leading-none">${fmtNum(r.overdue)}</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">overdue</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">not done</div>
         </div>
         <div class="text-right shrink-0 w-16">
           <div class="text-xl font-black text-amber-700 num leading-none">${fmtNum(r.late)}</div>
@@ -2949,16 +2965,16 @@ function renderScorecardBody() {
     <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
       ${/* Arrows only on rates: counts (done, late…) aren't comparable while the
            current period is still running — 22 days of December vs all of November. */ ''}
-      ${scKpi('Total Scheduled', fmtNum(k.total),         '', 'text-slate-900',   'bg-slate-50',    'description', '',
-              `<b class="num">${fmtNum(k.due)}</b> due so far · <b class="num">${fmtNum(k.notDue)}</b> not yet due`)}
-      ${scKpi('Completed',       fmtNum(k.done),          '', LEVEL_STYLE[pctLevel(k.completionPct, k.due > 0)].text, 'bg-brand-50', 'task_alt', '',
-              `<b class="num">${fmtNum(k.done)}</b> of <b class="num">${fmtNum(k.due)}</b> due done (${k.completionPct}%) · target ${TARGET_PCT}%`)}
-      ${scKpi('On-Time %',       fmtNum(k.onTimePct),     p.done ? deltaPill(k.onTimePct, p.onTimePct, '%') : '', LEVEL_STYLE[pctLevel(k.onTimePct, k.done > 0)].text, 'bg-emerald-50', 'verified', '%',
-              `<b class="num">${fmtNum(k.onTime)}</b> of <b class="num">${fmtNum(k.done)}</b> done on time · target ${TARGET_PCT}%`)}
-      ${scKpi('Late · Overdue',  `${fmtNum(k.late)}<span class="text-slate-300 mx-1">·</span><span class="text-red-700">${fmtNum(k.overdue)}</span>`, '', 'text-amber-700', 'bg-amber-50', 'schedule', '',
-              `<span class="text-amber-700 font-semibold">${fmtNum(k.late)} done late</span> · <span class="text-red-700 font-semibold">${fmtNum(k.overdue)} overdue</span> (not done)`)}
+      ${scKpi('Tasks due',       fmtNum(k.due),           '', 'text-slate-900',   'bg-slate-50',    'description', '',
+              `planned up to today · <b class="num">${fmtNum(k.notDue)}</b> more scheduled later`)}
+      ${scKpi('Done',            fmtNum(k.done),          '', LEVEL_STYLE[pctLevel(k.completionPct, k.due > 0)].text, 'bg-brand-50', 'task_alt', '',
+              `<b class="num">${fmtNum(k.done)}</b> of <b class="num">${fmtNum(k.due)}</b> tasks done (${k.completionPct}%), on time or late`)}
+      ${scKpi('On time',         fmtNum(k.onTimePct),     p.due ? deltaPill(k.onTimePct, p.onTimePct, '%') : '', LEVEL_STYLE[pctLevel(k.onTimePct, k.due > 0)].text, 'bg-emerald-50', 'verified', '%',
+              `<b class="num">${fmtNum(k.onTime)}</b> of <b class="num">${fmtNum(k.due)}</b> tasks done on time · target ${TARGET_PCT}%`)}
+      ${scKpi('Delayed',         fmtNum(k.delayedPct),    p.due ? deltaPill(k.delayedPct, p.delayedPct, '%', true) : '', LEVEL_STYLE[delayLevel(k.delayedPct, k.due > 0)].text, 'bg-red-50', 'schedule', '%',
+              `<b class="num">${fmtNum(k.delayed)}</b> task${k.delayed === 1 ? '' : 's'} = <span class="text-amber-700 font-semibold">${fmtNum(k.late)} done late</span> + <span class="text-red-700 font-semibold">${fmtNum(k.overdue)} not done</span>`)}
       ${scKpi('Avg Delay',       Number(k.avgDelayDays).toFixed(1), p.done ? deltaPill(k.avgDelayDays, p.avgDelayDays, 'd', true) : '', 'text-amber-700', 'bg-amber-50', 'timelapse', 'd',
-              k.late ? `average over <b class="num">${fmtNum(k.late)}</b> late completion${k.late === 1 ? '' : 's'}` : 'no late completions')}
+              k.late ? `days late, on average, for the <b class="num">${fmtNum(k.late)}</b> late task${k.late === 1 ? '' : 's'}` : 'no late tasks')}
       ${scKpi('Best Streak',     fmtNum(k.bestStreak),    '', 'text-violet-700', 'bg-violet-50', 'local_fire_department', 'd',
               `working days in a row with every task on time · current <b class="num">${fmtNum(k.currentStreak)}</b>`)}
     </div>
@@ -2992,7 +3008,7 @@ function renderScorecardBody() {
           <div class="flex items-start justify-between mb-4">
             <div>
               <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Composition</p>
-              <h4 class="text-base font-bold text-slate-900 mt-0.5">On-time · Late · Overdue · Not yet due</h4>
+              <h4 class="text-base font-bold text-slate-900 mt-0.5">Where the tasks stand</h4>
             </div>
           </div>
           <div class="flex-1 flex flex-col justify-center">
@@ -3011,7 +3027,7 @@ function renderScorecardBody() {
           <div class="hidden md:flex items-center gap-3 text-[10px] uppercase tracking-widest text-slate-500">
             <span class="flex items-center gap-1"><span class="h-3 w-3 rounded bg-emerald-500"></span>On-time</span>
             <span class="flex items-center gap-1"><span class="h-3 w-3 rounded bg-amber-400"></span>Done late</span>
-            <span class="flex items-center gap-1"><span class="h-3 w-3 rounded bg-red-500"></span>Overdue</span>
+            <span class="flex items-center gap-1"><span class="h-3 w-3 rounded bg-red-500"></span>Not done</span>
             <span class="flex items-center gap-1"><span class="h-3 w-3 rounded bg-slate-200"></span>None</span>
           </div>
         </div>
@@ -3074,9 +3090,9 @@ function renderScorecardBody() {
                 <span class="text-xs text-slate-500 num text-right">
                   <span class="text-emerald-700">${fmtNum(f.onTime)} on time</span> ·
                   <span class="text-amber-700">${fmtNum(f.late)} late</span> ·
-                  <span class="text-red-700">${fmtNum(f.overdue)} overdue</span> ·
-                  ${f.openToday ? `<span class="text-indigo-600">${fmtNum(f.openToday)} open today</span> · ` : ''}
-                  ${fmtNum(f.notDue)} not yet due ·
+                  <span class="text-red-700">${fmtNum(f.overdue)} not done</span> ·
+                  ${f.openToday ? `<span class="text-indigo-600">${fmtNum(f.openToday)} pending today</span> · ` : ''}
+                  ${fmtNum(f.notDue)} scheduled later ·
                   <span class="text-slate-700 font-semibold">${fmtNum(f.total)} total</span>
                 </span>
               </div>
@@ -3099,7 +3115,7 @@ function renderScorecardBody() {
             <div class="h-7 w-7 rounded-lg bg-slate-50 text-slate-500 grid place-items-center text-xs font-bold num">#${i+1}</div>
             <div class="flex-1 min-w-0">
               <div class="text-sm text-slate-900 truncate">${escapeHtml(t.task_name || '—')}</div>
-              <div class="text-[11px] text-slate-500 num"><span>${t.count}</span> in period · <b class="text-slate-700">${t.done}</b> of ${t.due} due done (<span class="font-semibold ${t.donePct >= 80 ? 'text-emerald-700' : t.donePct >= 50 ? 'text-amber-700' : 'text-red-700'}">${t.donePct}%</span>) · ${t.late} late · ${t.overdue} overdue</div>
+              <div class="text-[11px] text-slate-500 num"><span>${t.count}</span> in period · <b class="text-slate-700">${t.done}</b> of ${t.due} due done (<span class="font-semibold ${t.donePct >= 80 ? 'text-emerald-700' : t.donePct >= 50 ? 'text-amber-700' : 'text-red-700'}">${t.donePct}%</span>) · ${t.late} late · ${t.overdue} not done</div>
             </div>
           </div>`).join('')}
       </div>
@@ -3186,7 +3202,7 @@ function renderReliabilityScore(k, streakFullDays = 20) {
   const parts = k.reliabilityParts || { onTime: 0, throughput: 0, consistency: 0 };
   const onTimeComp = parts.onTime, compComp = parts.throughput, streakComp = parts.consistency;
   const partTips = {
-    onTime:      `On-time: ${k.onTime} of ${k.done} done on time (${k.onTimePct}%) → ${onTimeComp} of 50 pts`,
+    onTime:      `On-time: ${k.onTime} of ${k.done} completed tasks were on time (${pctOf(k.onTime, k.done)}%) → ${onTimeComp} of 50 pts`,
     throughput:  `Throughput: ${k.done} of ${k.due} due tasks done (${k.completionPct}%) → ${compComp} of 30 pts`,
     consistency: `Consistency: best streak ${k.bestStreak} working days in a row with every task on time (${streakFullDays} days = full marks) → ${streakComp} of 20 pts`,
   };
@@ -3216,11 +3232,11 @@ function renderReliabilityScore(k, streakFullDays = 20) {
 
 const FREQ_LABELS = { D: 'Daily', W: 'Weekly', F: 'Fortnightly', M: 'Monthly', Q: 'Quarterly', Y: 'Yearly' };
 
-// "4 of 6 due on time · 1 late · 1 overdue" — exact counts behind a task's on-time %.
+// "4 of 6 due on time · 1 late · 1 not done" — exact counts behind a task's on-time %.
 function taskCountsLine(t) {
   return `<b class="text-slate-700">${t.onTime}</b> of ${t.due} due on time · `
-       + `<span class="text-amber-700">${t.late} late</span> · <span class="text-red-700">${t.overdue} overdue</span>`
-       + (t.openToday ? ` · <span class="text-indigo-600">${t.openToday} open today</span>` : '');
+       + `<span class="text-amber-700">${t.late} late</span> · <span class="text-red-700">${t.overdue} not done</span>`
+       + (t.openToday ? ` · <span class="text-indigo-600">${t.openToday} pending today</span>` : '');
 }
 
 function scKpi(label, value, deltaHtml = '', accent, iconBg, icon, suffix = '', sub = '') {
@@ -3249,22 +3265,22 @@ function renderTrendBars(months) {
   return `
     <div class="flex gap-2">
       ${months.map(m => {
-        const level = pctLevel(m.onTimePct, m.done > 0);
+        const level = pctLevel(m.onTimePct, m.due > 0);
         return `
-          <div class="flex-1 flex flex-col items-center gap-1.5 cursor-default" title="${escapeHtml(m.label)}: ${m.onTime} of ${m.done} done on time · ${m.late} late (${m.onTimePct}% on time)">
-            <div class="text-[11px] font-bold num ${m.done ? LEVEL_STYLE[level].text : 'text-slate-400'}">${m.done ? m.onTimePct + '%' : '—'}</div>
+          <div class="flex-1 flex flex-col items-center gap-1.5 cursor-default" title="${escapeHtml(m.label)}: ${m.onTime} of ${m.due} tasks on time · ${m.late} late · ${m.overdue} not done (${m.onTimePct}% on time)">
+            <div class="text-[11px] font-bold num ${m.due ? LEVEL_STYLE[level].text : 'text-slate-400'}">${m.due ? m.onTimePct + '%' : '—'}</div>
             <div class="relative w-full h-24 flex items-end bg-slate-50 rounded-md">
               <div class="w-full rounded-md bg-gradient-to-t ${BAR_COLORS[level]} transition-all duration-500" style="height:${m.done ? Math.max(3, m.onTimePct) : 0}%"></div>
               <div class="absolute inset-x-0 border-t-2 border-dashed border-slate-400/70" style="bottom:${TARGET_PCT}%"></div>
             </div>
             <div class="text-[11px] uppercase tracking-widest text-slate-600">${escapeHtml(m.label)}</div>
-            <div class="text-[11px] text-slate-500 num" title="on time / done">${fmtNum(m.onTime)}/${fmtNum(m.done)}</div>
+            <div class="text-[11px] text-slate-500 num" title="on time / due">${fmtNum(m.onTime)}/${fmtNum(m.due)}</div>
           </div>`;
       }).join('')}
     </div>
     <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
       <span class="flex items-center gap-1.5"><span class="w-5 border-t-2 border-dashed border-slate-400/70"></span>target ${TARGET_PCT}%</span>
-      <span>bar = on-time % · on time / done</span>
+      <span>bar = on-time % · on time / due</span>
     </div>
   `;
 }
@@ -3288,8 +3304,8 @@ function renderPeriodDonut(kpis) {
   const slices = [
     { label: 'Done on time',       value: kpis.onTime || 0,    color: PERF_COLORS.onTime },
     { label: 'Done late',          value: kpis.late || 0,      color: PERF_COLORS.late },
-    { label: 'Overdue (not done)', value: kpis.overdue || 0,   color: PERF_COLORS.overdue },
-    { label: 'Open today',         value: kpis.openToday || 0, color: PERF_COLORS.today },
+    { label: 'Not done (past date)', value: kpis.overdue || 0, color: PERF_COLORS.overdue },
+    { label: 'Pending today',      value: kpis.openToday || 0, color: PERF_COLORS.today },
   ];
   const total = kpis.due || 0;
   if (!kpis.total) {
@@ -3332,7 +3348,7 @@ function renderPeriodDonut(kpis) {
         }).join('')}
         <div class="flex items-center gap-2 border-t border-slate-100 pt-2">
           <span class="h-2.5 w-2.5 rounded-sm shrink-0" style="background:${PERF_COLORS.notDue}"></span>
-          <span class="flex-1 text-xs text-slate-500">Not yet due</span>
+          <span class="flex-1 text-xs text-slate-500">Scheduled later</span>
           <span class="text-xs font-bold text-slate-500 num">${fmtNum(kpis.notDue || 0)}</span>
           <span class="w-9"></span>
         </div>
@@ -3343,12 +3359,13 @@ function renderPeriodDonut(kpis) {
 
 function renderDayOfWeek(daily) {
   const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const buckets = labels.map(l => ({ label: l, total: 0, done: 0, onTime: 0, delayed: 0 }));
+  const buckets = labels.map(l => ({ label: l, total: 0, done: 0, onTime: 0, due: 0, delayed: 0 }));
   for (const d of daily) {
     const dow = (new Date(d.date).getUTCDay() + 6) % 7; // Monday=0 (ISO date parses as UTC midnight)
     buckets[dow].total   += d.total;
     buckets[dow].done    += d.done;
     buckets[dow].onTime  += d.onTime;
+    buckets[dow].due     += d.done + d.overdue + d.openToday;
     buckets[dow].delayed += d.delayed;
   }
   if (buckets.every(b => b.total === 0)) {
@@ -3360,23 +3377,23 @@ function renderDayOfWeek(daily) {
   return `
     <div class="space-y-1.5">
       ${buckets.map(b => {
-        const otPct = pctOf(b.onTime, b.done);
-        const level = pctLevel(otPct, b.done > 0);
+        const otPct = pctOf(b.onTime, b.due);
+        const level = pctLevel(otPct, b.due > 0);
         return `
-          <div class="flex items-center gap-2.5" title="${b.label}: ${b.onTime} of ${b.done} done on time · ${b.total} tasks scheduled">
+          <div class="flex items-center gap-2.5" title="${b.label}: ${b.onTime} of ${b.due} due tasks on time · ${b.total} scheduled">
             <div class="text-[11px] uppercase tracking-widest text-slate-600 w-9 font-semibold">${b.label}</div>
             <div class="relative flex-1 h-5 bg-slate-100 rounded-md overflow-hidden shadow-inner">
-              <div class="h-full transition-all duration-500" style="width:${b.done ? Math.max(2, otPct) : 0}%; background:${BAR[level]}"></div>
+              <div class="h-full transition-all duration-500" style="width:${b.due ? Math.max(2, otPct) : 0}%; background:${BAR[level]}"></div>
               <div class="absolute inset-y-0 border-l-2 border-dashed border-slate-400/70" style="left:${TARGET_PCT}%"></div>
             </div>
-            <div class="text-[11px] num font-bold w-10 text-right ${b.done ? LEVEL_STYLE[level].text : 'text-slate-400'}">${b.done ? otPct + '%' : '—'}</div>
-            <div class="text-[11px] num text-slate-500 w-12 text-right">${fmtNum(b.onTime)}/${fmtNum(b.done)}</div>
+            <div class="text-[11px] num font-bold w-10 text-right ${b.due ? LEVEL_STYLE[level].text : 'text-slate-400'}">${b.due ? otPct + '%' : '—'}</div>
+            <div class="text-[11px] num text-slate-500 w-12 text-right">${fmtNum(b.onTime)}/${fmtNum(b.due)}</div>
           </div>`;
       }).join('')}
     </div>
     <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
       <span class="flex items-center gap-1.5"><span class="h-3 border-l-2 border-dashed border-slate-400/70"></span>target ${TARGET_PCT}%</span>
-      <span>bar = on-time % · on time / done</span>
+      <span>bar = on-time % · on time / due</span>
     </div>
   `;
 }
@@ -3425,7 +3442,7 @@ function showDayHoverCard(cell, d) {
         <div><div class="text-base font-black num text-slate-900">${total}</div><div class="text-[9px] uppercase tracking-widest text-slate-500">Planned</div></div>
         <div><div class="text-base font-black num text-emerald-700">${done}</div><div class="text-[9px] uppercase tracking-widest text-slate-500">Done</div></div>
         <div><div class="text-base font-black num text-amber-700">${late}</div><div class="text-[9px] uppercase tracking-widest text-slate-500">Late</div></div>
-        <div><div class="text-base font-black num ${d.overdue ? 'text-red-700' : 'text-slate-500'}">${pending}</div><div class="text-[9px] uppercase tracking-widest text-slate-500">${d.overdue ? 'Overdue' : 'Open'}</div></div>
+        <div><div class="text-base font-black num ${d.overdue ? 'text-red-700' : 'text-slate-500'}">${pending}</div><div class="text-[9px] uppercase tracking-widest text-slate-500">${d.overdue ? 'Not done' : 'Pending'}</div></div>
       </div>
       <div class="mt-2.5 h-1.5 bg-slate-100 rounded-full overflow-hidden">
         <div class="h-full bg-emerald-500 transition-all" style="width:${pct}%"></div>
@@ -3676,7 +3693,7 @@ function renderHeatmap(days) {
           `${c.done} of ${c.total} done`,
           `${c.onTime} on time`,
           c.late > 0     ? `${c.late} done late` : null,
-          c.overdue > 0  ? `${c.overdue} overdue` : null,
+          c.overdue > 0  ? `${c.overdue} not done` : null,
           c.openToday + c.notDue > 0 ? `${c.openToday + c.notDue} not done yet` : null,
           c.lastActualDate ? `last completion: ${fmtDate(c.lastActualDate)}` : null,
           c.avgDelayDays > 0 ? `avg delay: ${c.avgDelayDays}d` : null,
@@ -3718,7 +3735,7 @@ function renderHeatmap(days) {
     <div class="mt-4 grid grid-cols-2 md:grid-cols-3 gap-2 text-[10px] text-slate-500">
       <div class="flex items-start gap-1.5"><span class="h-3 w-3 rounded bg-emerald-500 shrink-0 mt-0.5"></span><span><b class="text-emerald-700">On-time</b> — all tasks done on or before planned date</span></div>
       <div class="flex items-start gap-1.5"><span class="h-3 w-3 rounded bg-amber-400 shrink-0 mt-0.5"></span><span><b class="text-amber-700">Done (late)</b> — all done, some completed late</span></div>
-      <div class="flex items-start gap-1.5"><span class="h-3 w-3 rounded bg-red-500 shrink-0 mt-0.5"></span><span><b class="text-red-700">Overdue</b> — past date with tasks still pending</span></div>
+      <div class="flex items-start gap-1.5"><span class="h-3 w-3 rounded bg-red-500 shrink-0 mt-0.5"></span><span><b class="text-red-700">Not done</b> — date has passed, tasks still pending</span></div>
       <div class="flex items-start gap-1.5"><span class="h-3 w-3 rounded bg-sky-400 shrink-0 mt-0.5"></span><span><b class="text-sky-700">In progress</b> — today's pending tasks (not delayed yet)</span></div>
       <div class="flex items-start gap-1.5"><span class="h-3 w-3 rounded bg-slate-300 shrink-0 mt-0.5"></span><span><b class="text-slate-500">Scheduled</b> — future date, not yet due</span></div>
       <div class="flex items-start gap-1.5"><span class="h-3 w-3 rounded bg-slate-100 shrink-0 mt-0.5"></span><span><b class="text-slate-500">No tasks</b> — nothing scheduled that day</span></div>
@@ -3742,13 +3759,13 @@ function doScorecardExport() {
     'KPI,Value',
     `Total scheduled,${d.kpis.total}`,
     `Due so far,${d.kpis.due}`,
-    `Not yet due,${d.kpis.notDue}`,
+    `Scheduled later,${d.kpis.notDue}`,
     `Completed,${d.kpis.done}`,
     `Done on time,${d.kpis.onTime}`,
     `Done late,${d.kpis.late}`,
-    `Overdue (not done),${d.kpis.overdue}`,
-    `Open today,${d.kpis.openToday}`,
-    `On-time % (on time / done),${d.kpis.onTimePct}`,
+    `Not done (past date),${d.kpis.overdue}`,
+    `Pending today,${d.kpis.openToday}`,
+    `On-time % (on time / due),${d.kpis.onTimePct}`,
     `Completion % (done / due),${d.kpis.completionPct}`,
     `Avg delay (days),${d.kpis.avgDelayDays}`,
     `Best streak (working days all on time),${d.kpis.bestStreak}`,
@@ -3760,16 +3777,16 @@ function doScorecardExport() {
     `Prev Avg delay,${d.previousMonth.avgDelayDays}`,
     `Prev Completed,${d.previousMonth.done}`,
     `Prev Done late,${d.previousMonth.late}`,
-    `Prev Overdue,${d.previousMonth.overdue}`,
+    `Prev Not done,${d.previousMonth.overdue}`,
     '',
-    'Date,Total,Done,On-time,Late,Overdue',
+    'Date,Total,Done,On-time,Late,Not done',
     ...d.dailyBreakdown.map(x => `${x.date},${x.total},${x.done},${x.onTime},${x.late},${x.overdue}`),
     '',
-    'Frequency,Total,Done,On-time,Late,Overdue,Not yet due',
+    'Frequency,Total,Done,On-time,Late,Not done,Scheduled later',
     ...d.freqBreakdown.map(f => `${f.freq},${f.total},${f.done},${f.onTime},${f.late},${f.overdue},${f.notDue}`),
     '',
     'Top tasks',
-    'Task,Count,Due,Done,On-time,Late,Overdue,Done % of due',
+    'Task,Count,Due,Done,On-time,Late,Not done,Done % of due',
     ...d.topTasks.map(t => `"${(t.task_name||'').replace(/"/g, '""')}",${t.count},${t.due},${t.done},${t.onTime},${t.late},${t.overdue},${t.donePct}`),
   ];
   const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
