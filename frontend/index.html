@@ -103,14 +103,14 @@
     transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  /* Compact Master Checklist filter bar — scoped so the 7 filters pack tight
-     without touching the shared input classes used elsewhere. Targets the
-     .bg-slate-50 field shells only (dropdown panels are bg-white, untouched). */
-  #master-filters label { font-size: 9px; letter-spacing: 0.04em; color: #94a3b8; }
-  #master-filters .bg-slate-50 { margin-top: 3px; padding: 5px 9px; border-radius: 8px; gap: 6px; }
-  #master-filters .bg-slate-50 input,
-  #master-filters .bg-slate-50 select { font-size: 13px; }
-  #master-filters .bg-slate-50 .material-symbols-outlined { font-size: 15px; }
+  /* Compact filter bars (Master Checklist + Tasks) — scoped so the filters
+     pack tight without touching the shared input classes used elsewhere.
+     Targets the .bg-slate-50 field shells only (dropdown panels are bg-white). */
+  #master-filters label, #tasks-filters label { font-size: 10px; letter-spacing: 0.05em; color: #64748b; }
+  #master-filters .bg-slate-50, #tasks-filters .bg-slate-50 { margin-top: 3px; padding: 5px 9px; border-radius: 8px; gap: 6px; }
+  #master-filters .bg-slate-50 input, #tasks-filters .bg-slate-50 input,
+  #master-filters .bg-slate-50 select, #tasks-filters .bg-slate-50 select { font-size: 13px; }
+  #master-filters .bg-slate-50 .material-symbols-outlined, #tasks-filters .bg-slate-50 .material-symbols-outlined { font-size: 15px; }
 
   /* Sticky table head with backdrop blur */
   .sticky-head th { position: sticky; top: 0; z-index: 5; background: rgba(248,250,252,0.92); backdrop-filter: blur(6px); }
@@ -490,15 +490,18 @@
 
     <!-- ═════════════════════ MASTER CHECKLIST VIEW ═════════════════════ -->
     <section id="view-master" hidden class="space-y-3">
-      <div class="flex items-end justify-between gap-4">
-        <div>
-          <h2 class="text-xl font-bold tracking-tight text-slate-900">Master Checklist</h2>
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <p class="text-[10px] font-semibold uppercase tracking-widest text-brand-500">Checklist</p>
+          <span class="h-1 w-1 rounded-full bg-slate-300"></span>
+          <p class="text-[11px] text-slate-500">Every scheduled task. Mark today's work done here.</p>
         </div>
+        <h2 class="text-xl font-bold tracking-tight text-slate-900">Master Checklist</h2>
       </div>
 
       <!-- Filter bar — relative z-20 so combobox dropdowns render ABOVE the KPI cards below it -->
-      <div class="bg-white border border-slate-200/70 rounded-xl p-2.5 shadow-card relative z-20">
-        <div id="master-filters" class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-x-2 gap-y-1.5">
+      <div class="bg-white border border-slate-200/70 rounded-xl p-3 shadow-card relative z-20">
+        <div id="master-filters" class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-x-2 gap-y-2">
           <!-- filters injected -->
         </div>
       </div>
@@ -510,58 +513,64 @@
 
       <!-- Table -->
       <div class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[20px] shadow-card overflow-hidden">
+        <div class="px-4 sm:px-5 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span id="master-count" class="text-xs font-semibold text-slate-600">— tasks</span>
+          <span id="window-label" class="text-[11px] text-slate-500"></span>
+        </div>
         <div class="overflow-auto max-h-[70vh]">
           <table class="min-w-full text-sm">
             <thead class="sticky-head" id="master-thead">
-              <!-- rendered by JS so headers can carry sort + filter affordances -->
+              <!-- rendered by JS so headers can carry sort affordances -->
             </thead>
             <tbody id="master-tbody" class="divide-y divide-slate-100">
               <!-- rows injected -->
             </tbody>
           </table>
         </div>
-        <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/40 text-[11px] uppercase tracking-widest text-slate-500 flex items-center justify-between">
-          <span id="master-count">— rows</span>
-          <span>Window: <span id="window-label" class="text-slate-700">—</span></span>
-        </div>
       </div>
     </section>
 
     <!-- ═════════════════════ TASKS VIEW ═════════════════════ -->
-    <section id="view-tasks" hidden class="space-y-5">
-      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        <div>
-          <p class="text-[10px] font-semibold uppercase tracking-widest text-brand-500">Catalog</p>
-          <h2 class="text-3xl font-bold tracking-tight text-slate-900 mt-1">Tasks</h2>
-          <p class="text-sm text-slate-500 mt-1.5">Recurring task definitions. Editing a task regenerates its future occurrences.</p>
+    <section id="view-tasks" hidden class="space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <p class="text-[10px] font-semibold uppercase tracking-widest text-brand-500">Catalog</p>
+            <span class="h-1 w-1 rounded-full bg-slate-300"></span>
+            <p class="text-[11px] text-slate-500">Recurring task definitions. Editing a task reschedules its pending dates.</p>
+          </div>
+          <h2 class="text-xl font-bold tracking-tight text-slate-900">Tasks</h2>
         </div>
-        <button id="task-add-btn" class="flex items-center gap-1.5 bg-brand hover:bg-brand-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">
+        <button id="task-add-btn" class="self-start sm:self-auto flex items-center gap-1.5 bg-brand hover:bg-brand-700 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition shadow-sm">
           <span class="material-symbols-outlined text-[18px]">add_circle</span>
           <span>New task</span>
         </button>
       </div>
 
-      <!-- Filter bar -->
-      <div id="tasks-filters" class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[20px] p-4 shadow-card"></div>
+      <!-- Filter bar — z-20 so the task combobox list renders above the table -->
+      <div class="bg-white border border-slate-200/70 rounded-xl p-3 shadow-card relative z-20">
+        <div id="tasks-filters" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-x-2 gap-y-2"></div>
+      </div>
 
       <div class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[20px] shadow-card overflow-hidden">
+        <div class="px-4 sm:px-5 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <span id="tasks-count" class="text-xs font-semibold text-slate-600">— tasks</span>
+          <div id="tasks-status"></div>
+        </div>
         <div class="overflow-auto max-h-[70vh]">
           <table class="min-w-full text-sm">
             <thead class="sticky-head">
-              <tr class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                <th class="text-left px-5 py-3 border-b border-slate-200">Task name</th>
-                <th class="text-left px-5 py-3 border-b border-slate-200">Doer</th>
-                <th class="text-left px-5 py-3 border-b border-slate-200">Freq</th>
-                <th class="text-left px-5 py-3 border-b border-slate-200">From</th>
-                <th class="text-left px-5 py-3 border-b border-slate-200">To</th>
-                <th class="text-left px-5 py-3 border-b border-slate-200">Status</th>
-                <th class="text-right px-5 py-3 border-b border-slate-200">Action</th>
+              <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="text-left px-4 py-2.5 border-b border-slate-200">Task</th>
+                <th class="text-left px-4 py-2.5 border-b border-slate-200">Doer</th>
+                <th class="text-left px-4 py-2.5 border-b border-slate-200">Frequency</th>
+                <th class="text-left px-4 py-2.5 border-b border-slate-200">Runs</th>
+                <th class="px-3 py-2.5 border-b border-slate-200 w-px"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody id="tasks-tbody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
-        <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/40 text-[11px] uppercase tracking-widest text-slate-500" id="tasks-count">— tasks</div>
       </div>
     </section>
 
@@ -599,69 +608,98 @@
     </section>
 
     <!-- ═════════════════════ DOERS VIEW ═════════════════════ -->
-    <section id="view-doers" hidden class="space-y-5">
-      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        <div>
-          <p class="text-[10px] font-semibold uppercase tracking-widest text-brand-500">Team</p>
-          <h2 class="text-3xl font-bold tracking-tight text-slate-900 mt-1">Doers</h2>
-          <p class="text-sm text-slate-500 mt-1.5">People accountable for tasks. Deleting a doer is blocked while they have tasks.</p>
+    <section id="view-doers" hidden class="space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <p class="text-[10px] font-semibold uppercase tracking-widest text-brand-500">Team</p>
+            <span class="h-1 w-1 rounded-full bg-slate-300"></span>
+            <p class="text-[11px] text-slate-500">People who receive tasks. Each doer can sign in to tick off their own work.</p>
+          </div>
+          <h2 class="text-xl font-bold tracking-tight text-slate-900">Doers</h2>
         </div>
-        <button id="doer-add-btn" class="flex items-center gap-1.5 bg-brand hover:bg-brand-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">
+        <button id="doer-add-btn" class="self-start sm:self-auto flex items-center gap-1.5 bg-brand hover:bg-brand-700 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition shadow-sm">
           <span class="material-symbols-outlined text-[18px]">person_add</span>
           <span>New doer</span>
         </button>
       </div>
 
-      <!-- Search bar -->
-      <div id="doers-filters" class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-2xl p-3 shadow-card"></div>
-
       <div class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[20px] shadow-card overflow-hidden">
+        <!-- Toolbar: search (static, so typing never loses focus) + status switch -->
+        <div class="px-4 sm:px-5 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div class="flex items-center gap-3 flex-1 min-w-[14rem]">
+            <div class="flex-1 max-w-sm flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 focus-within:ring-2 focus-within:ring-brand/20">
+              <span class="material-symbols-outlined text-slate-400 text-[16px]">search</span>
+              <input id="df-search" type="search" autocomplete="off" placeholder="Search name, email or department…" aria-label="Search doers" class="bg-transparent outline-none text-sm w-full min-w-0 placeholder:text-slate-400" />
+            </div>
+            <span id="doers-count" class="text-xs font-semibold text-slate-600 whitespace-nowrap"></span>
+          </div>
+          <div id="doers-status"></div>
+        </div>
         <div class="overflow-auto max-h-[70vh]">
           <table class="min-w-full text-sm">
             <thead class="sticky-head">
-              <tr class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                <th class="text-left px-5 py-3 border-b border-slate-200">Name</th>
-                <th class="text-left px-5 py-3 border-b border-slate-200">Department</th>
-                <th class="text-left px-5 py-3 border-b border-slate-200">Email</th>
-                <th class="text-left px-5 py-3 border-b border-slate-200">Status</th>
-                <th class="text-right px-5 py-3 border-b border-slate-200">Action</th>
+              <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="text-left px-4 py-2.5 border-b border-slate-200">Doer</th>
+                <th class="text-left px-4 py-2.5 border-b border-slate-200">Department</th>
+                <th class="text-left px-4 py-2.5 border-b border-slate-200">Tasks</th>
+                <th class="px-3 py-2.5 border-b border-slate-200 w-px"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody id="doers-tbody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
-        <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/40 text-[11px] uppercase tracking-widest text-slate-500" id="doers-count">— doers</div>
       </div>
     </section>
 
-    <section id="view-holidays" hidden class="space-y-5">
-      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        <div>
-          <p class="text-[10px] font-semibold uppercase tracking-widest text-brand-500">Calendar</p>
-          <h2 class="text-3xl font-bold tracking-tight text-slate-900 mt-1">Holidays</h2>
-          <p class="text-sm text-slate-500 mt-1.5">Dates the occurrence generator skips. Sundays are always excluded — list any extra holidays here.</p>
+    <section id="view-holidays" hidden class="space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <p class="text-[10px] font-semibold uppercase tracking-widest text-brand-500">Calendar</p>
+            <span class="h-1 w-1 rounded-full bg-slate-300"></span>
+            <p class="text-[11px] text-slate-500">No tasks are scheduled on these days. Sundays are always off, so there's no need to list them.</p>
+          </div>
+          <h2 class="text-xl font-bold tracking-tight text-slate-900">Holidays</h2>
         </div>
-        <button id="holiday-add-btn" class="flex items-center gap-1.5 bg-brand hover:bg-brand-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">
-          <span class="material-symbols-outlined text-[18px]">event_available</span>
-          <span>New holiday</span>
-        </button>
+        <div class="flex items-center gap-2">
+          <button id="holiday-import-btn" class="flex items-center gap-1.5 text-sm font-semibold text-slate-600 bg-white hover:text-brand hover:border-brand-200 hover:bg-brand-50/50 border border-slate-200 px-3.5 py-2 rounded-xl transition shadow-sm">
+            <span class="material-symbols-outlined text-[18px]">upload_file</span>
+            <span>Import</span>
+          </button>
+          <button id="holiday-add-btn" class="flex items-center gap-1.5 bg-brand hover:bg-brand-700 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition shadow-sm">
+            <span class="material-symbols-outlined text-[18px]">event_available</span>
+            <span>New holiday</span>
+          </button>
+        </div>
       </div>
 
-      <div class="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[20px] shadow-card overflow-hidden">
-        <div class="overflow-auto max-h-[70vh]">
-          <table class="min-w-full text-sm">
-            <thead class="sticky-head">
-              <tr class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                <th class="text-left px-5 py-3 border-b border-slate-200">Date</th>
-                <th class="text-left px-5 py-3 border-b border-slate-200">Weekday</th>
-                <th class="text-left px-5 py-3 border-b border-slate-200">Name</th>
-                <th class="text-right px-5 py-3 border-b border-slate-200">Action</th>
-              </tr>
-            </thead>
-            <tbody id="holidays-tbody" class="divide-y divide-slate-100"></tbody>
-          </table>
+      <!-- List (2/3) + planning-period summary (1/3). The summary comes first
+           in the DOM so its coverage warning is on top on small screens. -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+        <aside id="holidays-plan" class="lg:order-2 bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[20px] shadow-card p-5 space-y-4"></aside>
+
+        <div class="lg:order-1 lg:col-span-2 bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[20px] shadow-card overflow-hidden">
+          <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-3">
+            <span id="holidays-count" class="text-xs font-semibold text-slate-600">— holidays</span>
+            <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
+              <input type="checkbox" id="holidays-hide-past" class="h-4 w-4 rounded accent-brand" />
+              Hide past
+            </label>
+          </div>
+          <div class="overflow-auto max-h-[70vh]">
+            <table class="min-w-full text-sm">
+              <thead class="sticky-head">
+                <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th class="text-left pl-4 pr-2 sm:px-5 py-2.5 border-b border-slate-200 sm:w-48">Date</th>
+                  <th class="text-left px-2 sm:px-5 py-2.5 border-b border-slate-200">Holiday</th>
+                  <th class="px-1 sm:px-3 py-2.5 border-b border-slate-200 w-px"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="holidays-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
         </div>
-        <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/40 text-[11px] uppercase tracking-widest text-slate-500" id="holidays-count">— holidays</div>
       </div>
     </section>
 
@@ -725,7 +763,9 @@ const state = {
     tFreq: '',
     tFrom: '',
     tTo: '',
+    tStatus: '',     // '' | 'Active' | 'Inactive'  (Tasks table toolbar)
     dSearch: '',
+    dStatus: '',     // '' | 'Active' | 'Inactive'  (Doers table toolbar)
   },
   // Dashboard counts come from /api/dashboard/summary for the selected period
   // (not from the bootstrap window). key = 'from|to' the data belongs to.
@@ -1793,169 +1833,233 @@ function renderLeaderboard(rows) {
   }));
 }
 
+// ─── Table UI helpers (Master Checklist, Tasks, Doers, Holidays) ──────
+const FREQ_LABELS = {
+  D: 'Daily', W: 'Weekly', F: 'Fortnightly', M: 'Monthly', Q: 'Quarterly', Y: 'Yearly',
+  SM: 'Twice a month', E1ST: '1st week of month', E2ND: '2nd week of month',
+  E3RD: '3rd week of month', E4TH: '4th week of month', ELAST: 'Last week of month',
+};
+const freqLabel = (code) => FREQ_LABELS[code] || code || '—';
+const daysBetweenIso = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
+// Weekday from the ISO date itself, not the viewer's time zone.
+const weekdayOf = (iso, weekday = 'short') => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { weekday, timeZone: 'UTC' });
+const STATUS_LABELS = { 'Upcoming Focus': 'Upcoming' };
+const statusLabel = (s) => STATUS_LABELS[s] || s;
+
+// Doer by email, rebuilt only when state.doers is replaced (bootstrap).
+let _doerMap = null, _doerMapSrc = null;
+function doerOf(email) {
+  if (_doerMapSrc !== state.doers) { _doerMap = new Map(state.doers.map(d => [d.email, d])); _doerMapSrc = state.doers; }
+  return _doerMap.get(email);
+}
+
+// Quiet row action: grey icon until hovered, tooltip, 36px hit area.
+// `attrs` carries the data-* hook; `disabledReason` greys it out and says why.
+function iconBtn(icon, title, attrs, { tone = 'brand', aria = title, disabledReason = '' } = {}) {
+  if (disabledReason) return `<span class="inline-block" title="${escapeHtml(disabledReason)}"><button type="button" disabled aria-label="${escapeHtml(aria)} — ${escapeHtml(disabledReason)}" class="h-9 w-9 inline-grid place-items-center rounded-lg text-slate-300 cursor-not-allowed"><span class="material-symbols-outlined text-[18px]">${icon}</span></button></span>`;
+  const hover = tone === 'danger' ? 'hover:text-red-600 hover:bg-red-50 focus-visible:ring-red-300'
+              : tone === 'warn'   ? 'hover:text-amber-700 hover:bg-amber-50 focus-visible:ring-amber-300'
+              :                     'hover:text-brand-700 hover:bg-brand-50 focus-visible:ring-brand/30';
+  return `<button type="button" ${attrs} title="${escapeHtml(title)}" aria-label="${escapeHtml(aria)}" class="h-9 w-9 inline-grid place-items-center rounded-lg text-slate-500 ${hover} focus-visible:outline-none focus-visible:ring-2 transition"><span class="material-symbols-outlined text-[18px]">${icon}</span></button>`;
+}
+
+// Styled replacement for window.confirm(). onConfirm returns false to keep it open.
+function confirmModal({ title, body, confirmLabel = 'Confirm', tone = '', onConfirm }) {
+  modal(title, body, onConfirm);
+  const btn = $('#modal-save');
+  btn.textContent = confirmLabel;
+  const bg = tone === 'danger' ? ['bg-red-600', 'hover:bg-red-700'] : tone === 'warn' ? ['bg-amber-600', 'hover:bg-amber-700'] : null;
+  if (bg) { btn.classList.replace('bg-brand', bg[0]); btn.classList.replace('hover:bg-brand-700', bg[1]); }
+}
+
+// Active filters as removable chips: [{ label, value, clear }]. '' when none.
+function filterChipsHtml(chips) {
+  if (!chips.length) return '';
+  return `<div class="flex flex-wrap items-center gap-1.5">
+    ${chips.map((c, i) => `<button type="button" data-chip="${i}" title="Remove this filter" class="inline-flex items-center gap-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 pl-2.5 pr-1.5 py-1 rounded-full transition">
+      <span class="text-slate-500">${escapeHtml(c.label)}:</span>${escapeHtml(c.value)}<span class="material-symbols-outlined text-[14px] text-slate-400">close</span></button>`).join('')}
+    ${chips.length > 1 ? '<button type="button" data-chip-all class="text-xs font-semibold text-slate-500 hover:text-red-700 px-2 py-1 transition">Clear all</button>' : ''}
+  </div>`;
+}
+function wireFilterChips(root, chips, rerender) {
+  root.querySelectorAll('[data-chip]').forEach(b => b.addEventListener('click', () => { chips[+b.dataset.chip].clear(); rerender(); }));
+  root.querySelector('[data-chip-all]')?.addEventListener('click', () => { chips.forEach(c => c.clear()); rerender(); });
+}
+
+// Small segmented control: [{ value, label, count }].
+function segmentedHtml(name, options, current) {
+  return `<div class="inline-flex items-center bg-slate-100 rounded-lg p-0.5" role="group">${options.map(o => {
+    const on = o.value === current;
+    return `<button type="button" data-seg="${name}" data-value="${escapeHtml(o.value)}" aria-pressed="${on}" class="px-2.5 py-1 rounded-md text-xs font-semibold transition ${on ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}">${escapeHtml(o.label)}${o.count != null ? ` <span class="num font-medium ${on ? 'text-slate-500' : 'text-slate-400'}">${fmtNum(o.count)}</span>` : ''}</button>`;
+  }).join('')}</div>`;
+}
+
+// Labelled filter control for the filter bars. Returns the OPENING wrapper —
+// the caller closes it with </div> (so a combobox can append its list inside).
+const filterField = (label, icon, control, wrapAttrs = '') => `
+  <div ${wrapAttrs}>
+    <label class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">${label}</label>
+    <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
+      <span class="material-symbols-outlined text-slate-400 text-[16px]">${icon}</span>${control}
+    </div>`;
+const filterClearBtn = (id) => `<button id="${id}" type="button" title="Clear" class="h-5 w-5 grid place-items-center rounded text-slate-400 hover:text-red-700 hover:bg-red-50 transition shrink-0"><span class="material-symbols-outlined text-[14px]">close</span></button>`;
+const tagHtml = (text, cls, title = '') => `<span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${cls}"${title ? ` title="${escapeHtml(title)}"` : ''}>${text}</span>`;
+
 // ─── MASTER CHECKLIST ────────────────────────────────────────────────
 function deptForEmail(email) {
   return state.doers.find(d => d.email === email)?.department || '';
 }
 
-function masterFilteredBase() {
+// Bootstrap loads planned dates today-10 … today+30 (mirrors WINDOW_DAYS_BEFORE
+// / WINDOW_DAYS_AFTER in backend/routes/bootstrap.js). From/To outside that
+// are fetched once from /api/master/range and merged into state.master.
+const MASTER_WINDOW_BEFORE = 10, MASTER_WINDOW_AFTER = 30;
+const MASTER_RANGE_LIMIT = 5000;   // /api/master/range row cap
+const masterWindow = () => ({ from: addDaysIso(-MASTER_WINDOW_BEFORE), to: addDaysIso(MASTER_WINDOW_AFTER) });
+state.masterRanges = [];           // [{ from, to, email, capped }] fetched beyond the window
+state.masterRangeLoading = '';     // key of the fetch in flight
+state.masterRangeFailed = '';      // key of a failed fetch (don't retry in a loop)
+
+// Planned-date range the table shows: the picked From/To, else the window.
+// Rows merged in by a drill-in or an earlier range stay out of the default view.
+function masterDateRange() {
+  const w = masterWindow();
+  return { from: state.filters.mFrom || w.from, to: state.filters.mTo || w.to };
+}
+
+// The Doer filter is free text; when it names one doer exactly, match that
+// doer only ("Anil" must not also match "Anil Kumar").
+function masterDoerMatch() {
+  const dq = (state.filters.mDoer || '').trim().toLowerCase();
+  if (!dq) return null;
+  const exact = state.doers.find(d => (d.name || '').toLowerCase() === dq || (d.email || '').toLowerCase() === dq);
+  if (exact) return (r) => r.doer_email === exact.email;
+  return (r) => (doerOf(r.doer_email)?.name || '').toLowerCase().includes(dq) || (r.doer_email || '').toLowerCase().includes(dq);
+}
+
+// Rows matching every filter except `skip` (cross-filtered dropdown options).
+// KPIs use masterRows('mStatus'); the table uses masterRows().
+function masterRows(skip = '') {
   const f = state.filters;
-  const dq = (f.mDoer || '').trim().toLowerCase();
+  const { from, to } = masterDateRange();
+  const doerMatch = skip === 'mDoer' ? null : masterDoerMatch();
   const tq = (f.mTask || '').trim().toLowerCase();
   return state.master.filter(r => {
-    if (dq) {
-      const doer = state.doers.find(d => d.email === r.doer_email);
-      const nameMatch  = (doer?.name || '').toLowerCase().includes(dq);
-      const emailMatch = (r.doer_email || '').toLowerCase().includes(dq);
-      if (!nameMatch && !emailMatch) return false;
-    }
-    if (tq && !((r.task_name || '').toLowerCase().includes(tq))) return false;
-    if (f.mDept && deptForEmail(r.doer_email) !== f.mDept) return false;
-    if (f.mFreq && r.freq !== f.mFreq) return false;
-    if (f.mFrom && r.planned_date < f.mFrom) return false;
-    if (f.mTo   && r.planned_date > f.mTo) return false;
+    if (r.planned_date < from || r.planned_date > to) return false;
+    if (doerMatch && !doerMatch(r)) return false;
+    if (skip !== 'mTask'   && tq        && !(r.task_name || '').toLowerCase().includes(tq)) return false;
+    if (skip !== 'mDept'   && f.mDept   && deptForEmail(r.doer_email) !== f.mDept) return false;
+    if (skip !== 'mFreq'   && f.mFreq   && r.freq !== f.mFreq) return false;
+    if (skip !== 'mStatus' && f.mStatus && r.status !== f.mStatus) return false;
     return true;
   });
 }
 
-function renderMaster() {
-  // Filters
-  const visibleDoers = state.user?.isAdmin ? state.doers : state.doers.filter(d => d.email === state.user.email);
-  const visibleTasks = state.user?.isAdmin ? state.tasks : state.tasks.filter(t => t.doer_email === state.user.email);
+function ensureMasterRange() {
+  // A bootstrap/Sync replaces state.master — anything fetched before is gone.
+  if (state.masterRangesBase !== state.master) {
+    state.masterRanges = []; state.masterRangeFailed = ''; state.masterRangesBase = state.master;
+  }
+  const w = masterWindow();
+  const { from, to } = masterDateRange();
+  if (from >= w.from && to <= w.to) return;
+  const dq = (state.filters.mDoer || '').trim().toLowerCase();
+  const exact = state.user?.isAdmin && dq && state.doers.find(d => (d.name || '').toLowerCase() === dq);
+  const email = exact ? exact.email : '';
+  if (state.masterRanges.some(r => r.from <= from && r.to >= to && (!r.email || r.email === email))) return;
+  const key = `${from}|${to}|${email}`;
+  if (state.masterRangeLoading === key || state.masterRangeFailed === key) return;
+  state.masterRangeLoading = key;
+  const base = state.master;
+  api(`/api/master/range?from=${from}&to=${to}${email ? `&email=${encodeURIComponent(email)}` : ''}`)
+    .then(res => {
+      if (state.master !== base) return;   // a Sync landed meanwhile
+      const rows = res.rows || [];
+      const existing = new Set(state.master.map(r => r.occurrence_key));
+      for (const r of rows) if (!existing.has(r.occurrence_key)) state.master.push(r);
+      state.masterRanges.push({ from, to, email, capped: rows.length >= MASTER_RANGE_LIMIT });
+    })
+    .catch(err => { state.masterRangeFailed = key; toast('Could not load tasks for those dates: ' + err.message, 'error'); })
+    .finally(() => { if (state.masterRangeLoading === key) state.masterRangeLoading = ''; renderMaster(); });
+}
 
-  // Cross-filtering: option lists for each dropdown come from the master
-  // rows filtered by every OTHER selected filter (not its own).
+// Days late: done → actual − planned; open and past due → today − planned.
+function masterDelayDays(r, today) {
+  if (r.actual_date) return daysBetweenIso(r.planned_date, r.actual_date);
+  if (r.status !== 'Done' && r.planned_date < today) return daysBetweenIso(r.planned_date, today);
+  return null;
+}
+
+function renderMaster() {
+  ensureMasterRange();
+  const isAdmin = state.user?.isAdmin;
   const f = state.filters;
-  const todayIso2 = todayIso();
-  const computedStatus = (r) => {
-    if (r.status === 'Done') return 'Done';
-    if (r.planned_date < todayIso2) return 'Delayed';
-    if (r.planned_date === todayIso2) return 'Today';
-    if (r.freq !== 'D' && r.planned_date <= addDaysIso(7)) return 'Upcoming Focus';
-    return 'Scheduled';
-  };
-  const masterFilteredExcept = (skip) => {
-    const dq = (f.mDoer || '').trim().toLowerCase();
-    const tq = (f.mTask || '').trim().toLowerCase();
-    return state.master.filter(r => {
-      if (skip !== 'mDoer' && dq) {
-        const doer = state.doers.find(d => d.email === r.doer_email);
-        if (!((doer?.name || '').toLowerCase().includes(dq) || (r.doer_email || '').toLowerCase().includes(dq))) return false;
-      }
-      if (skip !== 'mTask'   && tq        && !((r.task_name || '').toLowerCase().includes(tq))) return false;
-      if (skip !== 'mDept'   && f.mDept   && deptForEmail(r.doer_email) !== f.mDept) return false;
-      if (skip !== 'mFreq'   && f.mFreq   && r.freq !== f.mFreq) return false;
-      if (skip !== 'mStatus' && f.mStatus && computedStatus(r) !== f.mStatus) return false;
-      if (skip !== 'mFrom'   && f.mFrom   && r.planned_date < f.mFrom) return false;
-      if (skip !== 'mTo'     && f.mTo     && r.planned_date > f.mTo)   return false;
-      return true;
-    });
-  };
-  const eligibleDoerEmails = new Set(masterFilteredExcept('mDoer').map(r => r.doer_email));
-  const eligibleDepts      = new Set(masterFilteredExcept('mDept').map(r => deptForEmail(r.doer_email)).filter(Boolean));
-  const eligibleFreqs      = new Set(masterFilteredExcept('mFreq').map(r => r.freq).filter(Boolean));
-  const eligibleTaskNames  = [...new Set(masterFilteredExcept('mTask').map(r => r.task_name).filter(Boolean))].sort();
+  const visibleDoers = isAdmin ? state.doers : state.doers.filter(d => d.email === state.user.email);
+
+  // Cross-filtering: each dropdown lists what the OTHER filters leave.
+  const eligibleDoerEmails = new Set(masterRows('mDoer').map(r => r.doer_email));
+  const eligibleDepts      = new Set(masterRows('mDept').map(r => deptForEmail(r.doer_email)).filter(Boolean));
+  const eligibleFreqs      = new Set(masterRows('mFreq').map(r => r.freq).filter(Boolean));
+  const eligibleTaskNames  = [...new Set(masterRows('mTask').map(r => r.task_name).filter(Boolean))].sort();
   const eligibleDoers = visibleDoers.filter(d => eligibleDoerEmails.has(d.email));
   if (f.mDept) eligibleDepts.add(f.mDept);
   if (f.mFreq) eligibleFreqs.add(f.mFreq);
   const departments = [...eligibleDepts].sort();
-  const freqOptions = [...eligibleFreqs].sort();
+  const freqOptions = [...eligibleFreqs].sort((a, b) => Object.keys(FREQ_LABELS).indexOf(a) - Object.keys(FREQ_LABELS).indexOf(b));
+
+  const chips = [
+    f.mDoer   && { label: 'Doer',       value: f.mDoer,            clear: () => { f.mDoer = ''; if (isAdmin) f.mDept = ''; } },
+    f.mDept   && { label: 'Department', value: f.mDept,            clear: () => { f.mDept = ''; } },
+    f.mTask   && { label: 'Task',       value: f.mTask,            clear: () => { f.mTask = ''; } },
+    f.mFreq   && { label: 'Frequency',  value: freqLabel(f.mFreq), clear: () => { f.mFreq = ''; } },
+    f.mStatus && { label: 'Status',     value: statusLabel(f.mStatus), clear: () => { f.mStatus = ''; } },
+    f.mFrom   && { label: 'From',       value: fmtDate(f.mFrom),   clear: () => { f.mFrom = ''; } },
+    f.mTo     && { label: 'To',         value: fmtDate(f.mTo),     clear: () => { f.mTo = ''; } },
+  ].filter(Boolean);
+
 
   $('#master-filters').innerHTML = `
-    <div class="contents">
-    ${state.user?.isAdmin ? `
-    <div class="relative" id="mf-doer-wrap">
-      <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Doer</label>
-      <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
-        <span class="material-symbols-outlined text-slate-400 text-[16px]">search</span>
-        <input id="mf-doer" type="text" autocomplete="off" placeholder="Search doer name or email…"
-               value="${escapeHtml(state.filters.mDoer)}"
-               class="bg-transparent outline-none text-sm w-full placeholder:text-slate-400" />
-        ${state.filters.mDoer ? `<button id="mf-doer-clear" type="button" class="h-5 w-5 grid place-items-center rounded text-slate-400 hover:text-red-700 hover:bg-red-50 transition shrink-0"><span class="material-symbols-outlined text-[14px]">close</span></button>` : ''}
-        <span class="material-symbols-outlined text-slate-400 text-[14px] shrink-0">expand_more</span>
-      </div>
+    ${isAdmin ? `
+    ${filterField('Doer', 'search', `
+        <input id="mf-doer" type="text" autocomplete="off" placeholder="Search doer…" value="${escapeHtml(f.mDoer)}" class="bg-transparent outline-none text-sm w-full min-w-0 placeholder:text-slate-400" />
+        ${f.mDoer ? filterClearBtn('mf-doer-clear') : ''}`, 'class="relative" id="mf-doer-wrap"')}
       <div id="mf-doer-list" class="hidden absolute z-50 mt-1 left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-lift max-h-64 overflow-auto py-1">
         ${eligibleDoers.map(d => `
-          <button data-value="${escapeHtml(d.name)}" type="button" class="w-full flex items-center gap-2 text-left px-3 py-1.5 text-sm text-slate-700 hover:bg-brand-50 transition truncate">
+          <button data-value="${escapeHtml(d.name)}" type="button" class="w-full flex items-center gap-2 text-left px-3 py-1.5 text-sm text-slate-700 hover:bg-brand-50 transition">
             <span class="flex-1 truncate">${escapeHtml(d.name)}</span>
-            <span class="text-[10px] text-slate-400 truncate">${escapeHtml(d.department || '')}</span>
-          </button>
-        `).join('') || '<div class="px-3 py-2 text-xs text-slate-400 italic">No matching doers</div>'}
+            <span class="text-[11px] text-slate-400 truncate">${escapeHtml(d.department || '')}</span>
+          </button>`).join('') || '<div class="px-3 py-2 text-xs text-slate-400 italic">No matching doers</div>'}
       </div>
     </div>
-    <div>
-      <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Department</label>
-      <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
-        <span class="material-symbols-outlined text-slate-400 text-[16px]">domain</span>
-        <select id="mf-dept" class="bg-transparent outline-none text-sm w-full">
+    ${filterField('Department', 'domain', `
+        <select id="mf-dept" class="bg-transparent outline-none text-sm w-full min-w-0">
           <option value="">All departments</option>
-          ${departments.map(d => `<option value="${escapeHtml(d)}" ${state.filters.mDept === d ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
-        </select>
-      </div>
-    </div>` : ''}
+          ${departments.map(d => `<option value="${escapeHtml(d)}" ${f.mDept === d ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
+        </select>`)}</div>` : ''}
 
-    <div class="relative" id="mf-task-wrap">
-      <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Task</label>
-      <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
-        <span class="material-symbols-outlined text-slate-400 text-[16px]">search</span>
-        <input id="mf-task" type="text" autocomplete="off" placeholder="Search task name…"
-               value="${escapeHtml(state.filters.mTask)}"
-               class="bg-transparent outline-none text-sm w-full placeholder:text-slate-400" />
-        ${state.filters.mTask ? `<button id="mf-task-clear" type="button" class="h-5 w-5 grid place-items-center rounded text-slate-400 hover:text-red-700 hover:bg-red-50 transition shrink-0"><span class="material-symbols-outlined text-[14px]">close</span></button>` : ''}
-        <span class="material-symbols-outlined text-slate-400 text-[14px] shrink-0">expand_more</span>
-      </div>
+    ${filterField('Task', 'search', `
+        <input id="mf-task" type="text" autocomplete="off" placeholder="Search task…" value="${escapeHtml(f.mTask)}" class="bg-transparent outline-none text-sm w-full min-w-0 placeholder:text-slate-400" />
+        ${f.mTask ? filterClearBtn('mf-task-clear') : ''}`, 'class="relative" id="mf-task-wrap"')}
       <div id="mf-task-list" class="hidden absolute z-50 mt-1 left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-lift max-h-64 overflow-auto py-1">
-        ${eligibleTaskNames.map(name => `
-          <button data-value="${escapeHtml(name)}" type="button" class="w-full text-left px-3 py-1.5 text-sm text-slate-700 hover:bg-brand-50 transition truncate">${escapeHtml(name)}</button>
-        `).join('')}
+        ${eligibleTaskNames.map(name => `<button data-value="${escapeHtml(name)}" type="button" class="w-full text-left px-3 py-1.5 text-sm text-slate-700 hover:bg-brand-50 transition truncate">${escapeHtml(name)}</button>`).join('')}
       </div>
     </div>
 
-    <div>
-      <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Frequency</label>
-      <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
-        <span class="material-symbols-outlined text-slate-400 text-[16px]">repeat</span>
-        <select id="mf-freq" class="bg-transparent outline-none text-sm w-full">
+    ${filterField('Frequency', 'repeat', `
+        <select id="mf-freq" class="bg-transparent outline-none text-sm w-full min-w-0">
           <option value="">All frequencies</option>
-          ${freqOptions.map(q => `<option value="${escapeHtml(q)}" ${state.filters.mFreq === q ? 'selected' : ''}>${escapeHtml(q)}</option>`).join('')}
-        </select>
-      </div>
-    </div>
+          ${freqOptions.map(q => `<option value="${escapeHtml(q)}" ${f.mFreq === q ? 'selected' : ''}>${escapeHtml(freqLabel(q))}</option>`).join('')}
+        </select>`)}</div>
 
-    <div>
-      <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Status</label>
-      <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
-        <span class="material-symbols-outlined text-slate-400 text-[16px]">flag</span>
-        <select id="mf-status" class="bg-transparent outline-none text-sm w-full">
-          ${['', 'Today', 'Delayed', 'Done', 'Upcoming Focus'].map(s => `<option value="${escapeHtml(s)}" ${state.filters.mStatus === s ? 'selected' : ''}>${s || 'All statuses'}</option>`).join('')}
-        </select>
-      </div>
-    </div>
+    ${filterField('Status', 'flag', `
+        <select id="mf-status" class="bg-transparent outline-none text-sm w-full min-w-0">
+          ${['', 'Today', 'Delayed', 'Done', 'Upcoming Focus', 'Scheduled'].map(s => `<option value="${escapeHtml(s)}" ${f.mStatus === s ? 'selected' : ''}>${s ? statusLabel(s) : 'All statuses'}</option>`).join('')}
+        </select>`)}</div>
 
-    <div>
-      <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">From</label>
-      <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
-        <span class="material-symbols-outlined text-slate-400 text-[16px]">event</span>
-        <input id="mf-from" type="date" value="${state.filters.mFrom}" class="bg-transparent outline-none text-sm w-full" />
-      </div>
-    </div>
+    ${filterField('From', 'event', `<input id="mf-from" type="date" value="${f.mFrom}" class="bg-transparent outline-none text-sm w-full min-w-0" />`)}</div>
+    ${filterField('To', 'event', `<input id="mf-to" type="date" value="${f.mTo}" class="bg-transparent outline-none text-sm w-full min-w-0" />`)}</div>
 
-    <div>
-      <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">To</label>
-      <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
-        <span class="material-symbols-outlined text-slate-400 text-[16px]">event</span>
-        <input id="mf-to" type="date" value="${state.filters.mTo}" class="bg-transparent outline-none text-sm w-full" />
-      </div>
-    </div>
-    </div>
-
-    <div class="mt-3 flex items-center justify-between gap-2 col-span-full">
-      <span class="text-[10px] uppercase tracking-widest text-slate-400">${activeMasterFilterCount()} filter${activeMasterFilterCount() === 1 ? '' : 's'} active</span>
-      <button id="mf-clear" ${activeMasterFilterCount() === 0 ? 'disabled' : ''} class="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg transition ${activeMasterFilterCount() === 0 ? 'text-slate-400 bg-slate-50 cursor-not-allowed' : 'text-red-700 bg-red-50 hover:bg-red-100'}">
-        <span class="material-symbols-outlined text-[14px]">filter_alt_off</span>
-        Clear filters
-      </button>
-    </div>
+    ${chips.length ? `<div class="col-span-full pt-1">${filterChipsHtml(chips)}</div>` : ''}
   `;
 
   // Wire filter handlers
@@ -1965,7 +2069,6 @@ function renderMaster() {
   wire('mf-status', 'mStatus');
   // Picking a From/To date overrides the default "Today" status filter —
   // otherwise asking for a future date with Status=Today returns nothing.
-  // User can still re-apply a status filter after picking the date.
   const wireDate = (id, key) => $('#' + id)?.addEventListener('change', e => {
     state.filters[key] = e.target.value;
     if (e.target.value) state.filters.mStatus = '';
@@ -1976,39 +2079,30 @@ function renderMaster() {
 
   // Combobox: search-as-you-type + dropdown of suggestions (Doer + Task)
   const wireCombobox = (id, key, wrapId, listId) => {
-    const el     = $('#' + id);
-    const list   = $('#' + listId);
-    const wrap   = $('#' + wrapId);
+    const el   = $('#' + id);
+    const list = $('#' + listId);
+    const wrap = $('#' + wrapId);
     if (!el || !list || !wrap) return;
-
     const open  = () => list.classList.remove('hidden');
     const close = () => list.classList.add('hidden');
     const outside = (e) => { if (!wrap.contains(e.target)) { close(); document.removeEventListener('click', outside); } };
-
+    const filterList = (q) => list.querySelectorAll('[data-value]').forEach(b => {
+      b.style.display = b.textContent.toLowerCase().includes(q.toLowerCase()) ? '' : 'none';
+    });
     el.addEventListener('focus', () => {
       open();
-      // Filter dropdown by current input value
-      const q = el.value.toLowerCase();
-      list.querySelectorAll('[data-value]').forEach(b => {
-        b.style.display = b.textContent.toLowerCase().includes(q) ? '' : 'none';
-      });
+      filterList(el.value);
       setTimeout(() => document.addEventListener('click', outside), 0);
     });
-
     let timer;
     el.addEventListener('input', e => {
       const v = e.target.value;
-      // Live-filter the dropdown
-      const q = v.toLowerCase();
-      list.querySelectorAll('[data-value]').forEach(b => {
-        b.style.display = b.textContent.toLowerCase().includes(q) ? '' : 'none';
-      });
+      filterList(v);
       open();
-      // Debounced apply to the table
       clearTimeout(timer);
       timer = setTimeout(() => {
         state.filters[key] = v;
-        if (!v && key === 'mDoer' && state.user?.isAdmin) state.filters.mDept = '';
+        if (!v && key === 'mDoer' && isAdmin) state.filters.mDept = '';
         renderMaster();
         const fresh = $('#' + id);
         if (fresh) { fresh.focus(); fresh.setSelectionRange(v.length, v.length); }
@@ -2018,16 +2112,14 @@ function renderMaster() {
       if (e.key === 'Escape') {
         close();
         state.filters[key] = '';
-        if (key === 'mDoer' && state.user?.isAdmin) state.filters.mDept = '';
+        if (key === 'mDoer' && isAdmin) state.filters.mDept = '';
         renderMaster();
       }
     });
-
-    // Click an option → set filter to that exact value, close, render
     list.querySelectorAll('[data-value]').forEach(b => b.addEventListener('click', () => {
       state.filters[key] = b.dataset.value;
-      // Smart dependent filter: picking a specific doer auto-fills their dept
-      if (key === 'mDoer' && state.user?.isAdmin) {
+      // Picking a specific doer auto-fills their department
+      if (key === 'mDoer' && isAdmin) {
         const doer = state.doers.find(d => d.name === b.dataset.value);
         if (doer?.department) state.filters.mDept = doer.department;
       }
@@ -2039,39 +2131,37 @@ function renderMaster() {
   wireCombobox('mf-task', 'mTask', 'mf-task-wrap', 'mf-task-list');
   $('#mf-doer-clear')?.addEventListener('click', () => {
     state.filters.mDoer = '';
-    if (state.user?.isAdmin) state.filters.mDept = '';
+    if (isAdmin) state.filters.mDept = '';
     renderMaster();
   });
   $('#mf-task-clear')?.addEventListener('click', () => { state.filters.mTask = ''; renderMaster(); });
-  $('#mf-clear')?.addEventListener('click', () => {
-    state.filters.mDoer = ''; state.filters.mDept = ''; state.filters.mTask = '';
-    state.filters.mFreq = ''; state.filters.mStatus = '';
-    state.filters.mFrom = ''; state.filters.mTo = '';
-    renderMaster();
-  });
+  wireFilterChips($('#master-filters'), chips, renderMaster);
 
-  // KPI cards
-  const base = masterFilteredBase();
+  // KPI cards — each says what it counts, since the default view only holds
+  // the loaded window (older overdue work needs a From date).
+  const { from, to } = masterDateRange();
+  const datesPicked = !!(f.mFrom || f.mTo);
+  const base = masterRows('mStatus');
   const counts = base.reduce((a, r) => (a[r.status] = (a[r.status] || 0) + 1, a), {});
+  const since = `since ${fmtDate(from)}`;
   const kpiList = [
-    { key: 'Today',          label: 'Today',          value: counts.Today || 0,           color: 'text-blue-600',    bg: 'bg-blue-50',    border: 'border-blue-200',    glow: 'bg-blue-200/70' },
-    { key: 'Delayed',        label: 'Delayed',        value: counts.Delayed || 0,         color: 'text-red-700',     bg: 'bg-red-50',     border: 'border-red-200',     glow: 'bg-red-200/70' },
-    { key: 'Done',           label: 'Done',           value: counts.Done || 0,            color: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-200', glow: 'bg-emerald-200/70' },
-    { key: 'Upcoming Focus', label: 'Upcoming',       value: counts['Upcoming Focus']||0, color: 'text-amber-700',   bg: 'bg-amber-50',   border: 'border-amber-200',   glow: 'bg-amber-200/70' },
+    { key: 'Today',          label: 'Today',    value: counts.Today || 0,           color: 'text-blue-600',    border: 'border-blue-200',    glow: 'bg-blue-200/70',    note: 'Due today' },
+    { key: 'Delayed',        label: 'Delayed',  value: counts.Delayed || 0,         color: 'text-rose-700',    border: 'border-rose-200',    glow: 'bg-rose-200/70',    note: datesPicked ? 'Overdue in these dates' : `Overdue ${since}` },
+    { key: 'Done',           label: 'Done',     value: counts.Done || 0,            color: 'text-emerald-700', border: 'border-emerald-200', glow: 'bg-emerald-200/70', note: datesPicked ? 'Done in these dates' : `Planned ${since}` },
+    { key: 'Upcoming Focus', label: 'Upcoming', value: counts['Upcoming Focus']||0, color: 'text-amber-700',   border: 'border-amber-200',   glow: 'bg-amber-200/70',   note: 'Next 7 days · non-daily' },
   ];
-
   $('#master-kpis').innerHTML = kpiList.map(k => {
-    const active = state.filters.mStatus === k.key;
+    const active = f.mStatus === k.key;
     return `
-      <button data-kpi="${k.key}" class="text-left bg-white/90 backdrop-blur-sm border ${active ? k.border + ' ring-2 ring-brand/30' : 'border-slate-100'} rounded-2xl px-4 py-3 shadow-card hover:shadow-lift hover:-translate-y-0.5 transition-all duration-200 relative overflow-hidden">
+      <button type="button" data-kpi="${k.key}" aria-pressed="${active}" title="${active ? 'Show all statuses' : `Show only ${k.label.toLowerCase()}`}" class="text-left bg-white/90 backdrop-blur-sm border ${active ? k.border + ' ring-2 ring-brand/30' : 'border-slate-100'} rounded-2xl px-4 py-3 shadow-card hover:shadow-lift hover:-translate-y-0.5 transition-all duration-200 relative overflow-hidden">
         <div class="absolute -top-4 -right-4 h-16 w-16 rounded-full ${k.glow} blur-2xl opacity-70 pointer-events-none"></div>
         <div class="flex items-center justify-between relative">
-          <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">${k.label}</p>
-          <p class="text-[9px] uppercase tracking-widest text-slate-400">${active ? '× Clear' : 'Filter'}</p>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">${k.label}</p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider ${active ? 'text-brand-700' : 'text-slate-400'}">${active ? '× Clear' : 'Filter'}</p>
         </div>
         <div class="mt-1 text-[26px] font-extrabold ${k.color} num relative leading-tight">${fmtNum(k.value)}</div>
-      </button>
-    `;
+        <p class="text-[11px] text-slate-500 relative truncate">${k.note}</p>
+      </button>`;
   }).join('');
   $$('#master-kpis [data-kpi]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.kpi;
@@ -2079,81 +2169,77 @@ function renderMaster() {
     renderMaster();
   }));
 
-  // Render header (with sort indicators + filter icons)
   renderMasterHeader();
 
   // Table rows — cap at 500 for fast re-render. KPI counts above use the full set.
   const ROW_CAP = 500;
-  const rows = state.filters.mStatus ? base.filter(r => r.status === state.filters.mStatus) : base;
-  const sorted = [...rows].sort(compareRows);
+  const sorted = masterRows().sort(compareRows);
   const visible = sorted.slice(0, ROW_CAP);
+  const today = todayIso();
+  const cols = isAdmin ? 7 : 6;
+  const loading = !!state.masterRangeLoading;
+  const pill = (cls, icon, text) => `<span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${cls}"><span class="material-symbols-outlined text-[12px]">${icon}</span>${text}</span>`;
 
-  $('#master-tbody').innerHTML = visible.length === 0 ? `
-    <tr><td colspan="9" class="px-5 py-12 text-center text-sm text-slate-500"><span class="material-symbols-outlined text-slate-300 text-4xl block mb-2">filter_alt_off</span>No matching occurrences.</td></tr>
+  $('#master-tbody').innerHTML = loading && !visible.length ? `
+    <tr><td colspan="${cols}" class="px-5 py-12 text-center text-sm text-slate-500"><span class="material-symbols-outlined text-slate-300 text-4xl block mb-2 animate-spin">progress_activity</span>Loading tasks for ${fmtDate(from)} – ${fmtDate(to)}…</td></tr>
+  ` : visible.length === 0 ? `
+    <tr><td colspan="${cols}" class="px-5 py-12 text-center">
+      <span class="material-symbols-outlined text-slate-300 text-4xl block mb-2">filter_alt_off</span>
+      <p class="text-sm font-semibold text-slate-700">No tasks match these filters</p>
+      ${chips.length ? '<button type="button" id="mt-empty-clear" class="mt-2 text-xs font-semibold text-brand-700 hover:underline">Clear filters</button>' : ''}
+    </td></tr>
   ` : visible.map(r => {
-    const doer = state.doers.find(d => d.email === r.doer_email);
+    const doer = doerOf(r.doer_email);
     const isDone = r.status === 'Done';
-    // Highlight late completion in red, on-time in emerald
-    const lateClass = r.actual_date && r.actual_date > r.planned_date ? 'text-red-700 font-medium'
-                    : r.actual_date ? 'text-emerald-700 font-medium' : 'text-slate-400';
-    // Compute delay days (positive = late, 0/negative = on time)
-    let delayCell;
-    if (!r.actual_date) {
-      delayCell = `<span class="text-slate-300">—</span>`;
-    } else {
-      const days = Math.round((new Date(r.actual_date) - new Date(r.planned_date)) / 86400000);
-      if (days <= 0) {
-        delayCell = `<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full"><span class="material-symbols-outlined text-[12px]">check_circle</span>On time</span>`;
-      } else {
-        delayCell = `<span class="inline-flex items-center gap-1 text-xs font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded-full num"><span class="material-symbols-outlined text-[12px]">schedule</span>+${days}d</span>`;
-      }
-    }
+    const delay = masterDelayDays(r, today);
+    const doneOn = isDone
+      ? `<span class="num text-slate-700">${r.actual_date ? fmtDate(r.actual_date) : '—'}</span>
+         ${delay == null ? '' : delay <= 0 ? pill('text-emerald-700 bg-emerald-50', 'check_circle', 'On time') : pill('text-amber-700 bg-amber-50', 'schedule', `${delay}d late`)}`
+      : delay != null ? pill('text-rose-700 bg-rose-50', 'error', `${delay} day${delay === 1 ? '' : 's'} overdue`)
+      : '<span class="text-slate-300">—</span>';
+    const action = isDone
+      ? (r._syncing
+          ? '<span class="inline-flex items-center gap-1 text-xs font-medium text-slate-500"><span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>Saving…</span>'
+          : '<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><span class="material-symbols-outlined text-[16px]">check_circle</span>Completed</span>')
+      : (r.status === 'Upcoming Focus' || r.status === 'Scheduled')
+        ? '<span class="text-xs text-slate-400 whitespace-nowrap">Not due yet</span>'
+        : '<button type="button" data-action="done" class="inline-flex items-center gap-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg transition shadow-sm whitespace-nowrap"><span class="material-symbols-outlined text-[14px]">check</span>Mark done</button>';
     return `
       <tr data-key="${escapeHtml(r.occurrence_key)}" class="hover:bg-slate-50 transition">
-        <td class="px-5 py-3 text-sm text-slate-600 whitespace-nowrap">${escapeHtml(doer?.name || r.doer_email)}</td>
-        <td class="px-5 py-3 text-sm text-slate-500 whitespace-nowrap">${escapeHtml(doer?.department || '—')}</td>
-        <td class="px-5 py-3 text-sm text-slate-900 font-medium">${escapeHtml(r.task_name || '')}</td>
-        <td class="px-5 py-3 text-xs text-slate-500 uppercase tracking-widest">${escapeHtml(r.freq || '')}</td>
-        <td class="px-5 py-3 whitespace-nowrap text-sm text-slate-700 num">${fmtDate(r.planned_date)}</td>
-        <td class="px-5 py-3 whitespace-nowrap text-sm num ${lateClass}">${r.actual_date ? fmtDate(r.actual_date) : '—'}</td>
-        <td class="px-5 py-3 whitespace-nowrap">${delayCell}</td>
-        <td class="px-5 py-3"><span class="badge badge-${statusKey(r.status)}">${r.status}</span></td>
-        <td class="px-5 py-3 text-right">
-          ${isDone
-            ? (state.user?.isAdmin
-                ? `<button data-action="undone" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition"><span class="material-symbols-outlined text-[14px]">undo</span>Undo</button>`
-                : `<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><span class="material-symbols-outlined text-[14px]">check_circle</span>Completed</span>`)
-            : (r.status === 'Upcoming Focus' || r.status === 'Scheduled'
-                ? `<span class="text-[11px] uppercase tracking-widest text-slate-400">Not due yet</span>`
-                : `<button data-action="done" class="inline-flex items-center gap-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg transition shadow-sm"><span class="material-symbols-outlined text-[14px]">check</span>Done</button>`)}
-        </td>
-      </tr>
-    `;
+        ${isAdmin ? `<td class="px-4 py-2.5 whitespace-nowrap">
+          <div class="text-sm font-medium text-slate-800">${escapeHtml(doer?.name || r.doer_email)}</div>
+          <div class="text-xs text-slate-500">${escapeHtml(doer?.department || '—')}</div>
+        </td>` : ''}
+        <td class="px-4 py-2.5 text-sm text-slate-900 font-medium min-w-[16rem]">${escapeHtml(r.task_name || '')}</td>
+        <td class="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap" title="${escapeHtml(r.freq || '')}">${escapeHtml(freqLabel(r.freq))}</td>
+        <td class="px-4 py-2.5 whitespace-nowrap"><span class="text-sm text-slate-700 num">${fmtDate(r.planned_date)}</span> <span class="text-xs text-slate-400">${weekdayOf(r.planned_date)}</span></td>
+        <td class="px-4 py-2.5 whitespace-nowrap text-sm">${doneOn}</td>
+        <td class="px-4 py-2.5"><span class="badge badge-${statusKey(r.status)}">${escapeHtml(statusLabel(r.status))}</span></td>
+        <td class="px-4 py-2.5 text-right">${action}</td>
+      </tr>`;
   }).join('');
 
-  // Wire action buttons
-  $$('#master-tbody tr').forEach(tr => {
-    const btn = tr.querySelector('button[data-action]');
-    if (!btn) return;
-    btn.addEventListener('click', () => {
-      const key = tr.dataset.key;
-      if (btn.dataset.action === 'done') markDone(key);
-      else markUndone(key);
-    });
-  });
+  $$('#master-tbody button[data-action="done"]').forEach(btn => btn.addEventListener('click', () => markDone(btn.closest('tr').dataset.key)));
+  $('#mt-empty-clear')?.addEventListener('click', () => { chips.forEach(c => c.clear()); renderMaster(); });
 
-  const truncated = sorted.length > ROW_CAP;
-  $('#master-count').innerHTML = truncated
-    ? `<span class="text-amber-700">Showing ${fmtNum(ROW_CAP)} of ${fmtNum(sorted.length)}</span> · narrow filters to see more`
-    : `${fmtNum(sorted.length)} of ${fmtNum(state.master.length)} rows`;
-  const dates = state.master.map(r => r.planned_date).sort();
-  $('#window-label').textContent = dates.length ? `${fmtDate(dates[0])} → ${fmtDate(dates[dates.length-1])}` : '—';
+  // Toolbar: how many rows, and which planned dates are loaded.
+  const range = state.masterRanges.find(r => r.from <= from && r.to >= to);
+  $('#master-count').innerHTML = loading
+    ? `<span class="text-slate-500">Loading ${fmtDate(from)} – ${fmtDate(to)}…</span>`
+    : sorted.length > ROW_CAP
+      ? `<span class="text-amber-700">Showing the first ${fmtNum(ROW_CAP)} of ${fmtNum(sorted.length)} — narrow the filters to see the rest</span>`
+      : `${fmtNum(sorted.length)} task${sorted.length === 1 ? '' : 's'}`;
+  $('#window-label').innerHTML = range?.capped
+    ? `<span class="text-amber-700">Only the first ${fmtNum(MASTER_RANGE_LIMIT)} tasks for these dates were loaded — narrow the dates or pick one doer</span>`
+    : datesPicked
+      ? `Planned ${fmtDate(from)} – ${fmtDate(to)}`
+      : `Planned ${fmtDate(from)} – ${fmtDate(to)} · set From / To for other dates`;
 }
 
-// ─── Column sort + per-column filter popover ──────────────────────────
+// ─── Column sort ──────────────────────────────────────────────────────
 function cycleSort(key) {
   if (state.sort.key !== key)        state.sort = { key, dir: 'asc' };
-  else if (state.sort.dir === 'asc') state.sort.dir = 'desc';
+  else if (state.sort.dir === 'asc') state.sort = { key, dir: 'desc' };
   else                               state.sort = { key: '', dir: '' };
   renderMaster();
 }
@@ -2163,163 +2249,47 @@ function compareRows(a, b) {
   if (!key || !dir) return a.planned_date.localeCompare(b.planned_date);
   let av, bv;
   if (key === 'doer_name') {
-    av = state.doers.find(d => d.email === a.doer_email)?.name || a.doer_email;
-    bv = state.doers.find(d => d.email === b.doer_email)?.name || b.doer_email;
-  } else if (key === 'department') {
-    av = deptForEmail(a.doer_email) || '';
-    bv = deptForEmail(b.doer_email) || '';
+    av = doerOf(a.doer_email)?.name || a.doer_email;
+    bv = doerOf(b.doer_email)?.name || b.doer_email;
   } else if (key === 'delay') {
-    av = a.actual_date ? (new Date(a.actual_date) - new Date(a.planned_date)) / 86400000 : -1e9;
-    bv = b.actual_date ? (new Date(b.actual_date) - new Date(b.planned_date)) / 86400000 : -1e9;
-  } else if (key === 'task_name') {
-    av = a.task_name || ''; bv = b.task_name || '';
+    const today = todayIso();
+    av = masterDelayDays(a, today) ?? -1e9;
+    bv = masterDelayDays(b, today) ?? -1e9;
+  } else if (key === 'freq') {
+    av = freqLabel(a.freq); bv = freqLabel(b.freq);
   } else {
     av = (a[key] ?? ''); bv = (b[key] ?? '');
   }
-  let cmp;
-  if (typeof av === 'string') cmp = av.localeCompare(bv);
-  else                        cmp = av < bv ? -1 : av > bv ? 1 : 0;
+  const cmp = typeof av === 'string' ? av.localeCompare(bv) : av < bv ? -1 : av > bv ? 1 : 0;
   return dir === 'asc' ? cmp : -cmp;
 }
 
-function masterHeaderCell(key, label, filterMeta) {
+function masterHeaderCell(key, label) {
   const active = state.sort.key === key;
   const arrow = active ? (state.sort.dir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more';
   const arrowCls = active ? 'text-brand opacity-100' : 'text-slate-300 opacity-70';
-  const isFiltered = filterMeta && state.filters[filterMeta.filterKey];
-  const filterBtn = filterMeta ? `
-    <button data-filter="${filterMeta.id}" title="Filter ${label}" class="h-5 w-5 grid place-items-center rounded hover:bg-slate-200 transition ${isFiltered ? 'text-brand bg-brand-50 ring-1 ring-brand/30' : 'text-slate-400'}">
-      <span class="material-symbols-outlined text-[12px]">filter_alt</span>
-    </button>` : '';
+  // Tailwind's preflight resets text-transform on <button>, so it's repeated here.
   return `
-    <th class="text-left px-5 py-3 border-b border-slate-200 whitespace-nowrap">
-      <div class="inline-flex items-center gap-1.5">
-        <button data-sort="${key}" class="flex items-center gap-1 hover:text-slate-900 transition group">
-          <span>${label}</span>
-          <span class="material-symbols-outlined text-[14px] ${arrowCls} group-hover:opacity-100">${arrow}</span>
-        </button>
-        ${filterBtn}
-      </div>
-    </th>
-  `;
+    <th class="text-left px-4 py-2.5 border-b border-slate-200 whitespace-nowrap" aria-sort="${active ? (state.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}">
+      <button type="button" data-sort="${key}" class="inline-flex items-center gap-1 uppercase tracking-wider hover:text-slate-900 transition group">
+        <span>${label}</span>
+        <span class="material-symbols-outlined text-[14px] ${arrowCls} group-hover:opacity-100">${arrow}</span>
+      </button>
+    </th>`;
 }
 
 function renderMasterHeader() {
-  const isAdmin = state.user?.isAdmin;
   $('#master-thead').innerHTML = `
-    <tr class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-      ${masterHeaderCell('doer_name',    'Doer',       isAdmin ? { id: 'doer',  filterKey: 'mDoer'   } : null)}
-      ${masterHeaderCell('department',   'Department', isAdmin ? { id: 'dept',  filterKey: 'mDept'   } : null)}
-      ${masterHeaderCell('task_name',    'Task',       { id: 'task',   filterKey: 'mTask'   })}
-      ${masterHeaderCell('freq',         'Freq',       { id: 'freq',   filterKey: 'mFreq'   })}
+    <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+      ${state.user?.isAdmin ? masterHeaderCell('doer_name', 'Doer') : ''}
+      ${masterHeaderCell('task_name',    'Task')}
+      ${masterHeaderCell('freq',         'Frequency')}
       ${masterHeaderCell('planned_date', 'Planned')}
-      ${masterHeaderCell('actual_date',  'Actual')}
-      ${masterHeaderCell('delay',        'Delay')}
-      ${masterHeaderCell('status',       'Status',     { id: 'status', filterKey: 'mStatus' })}
-      <th class="text-right px-5 py-3 border-b border-slate-200">Action</th>
-    </tr>
-  `;
+      ${masterHeaderCell('delay',        'Done on')}
+      ${masterHeaderCell('status',       'Status')}
+      <th class="px-4 py-2.5 border-b border-slate-200"><span class="sr-only">Action</span></th>
+    </tr>`;
   $('#master-thead').querySelectorAll('[data-sort]').forEach(b => b.addEventListener('click', () => cycleSort(b.dataset.sort)));
-  $('#master-thead').querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', e => {
-    e.stopPropagation();
-    openColumnFilter(b.dataset.filter, b);
-  }));
-}
-
-// Per-column filter popover
-let popoverEl = null;
-function closePopover() {
-  if (popoverEl) { popoverEl.remove(); popoverEl = null; }
-  document.removeEventListener('click', onDocClickClose);
-  document.removeEventListener('keydown', onPopoverKey);
-}
-function onDocClickClose(e) { if (popoverEl && !popoverEl.contains(e.target)) closePopover(); }
-function onPopoverKey(e) { if (e.key === 'Escape') closePopover(); }
-
-function openColumnFilter(id, anchor) {
-  if (popoverEl?.dataset.id === id) { closePopover(); return; }
-  closePopover();
-
-  const metaMap = {
-    doer:   { filterKey: 'mDoer',   label: 'Doer',       getOptions: () => state.doers.map(d => ({ value: d.name, label: d.name })) },
-    dept:   { filterKey: 'mDept',   label: 'Department', getOptions: () => [...new Set(state.doers.map(d => d.department).filter(Boolean))].sort().map(v => ({ value: v, label: v })) },
-    task:   { filterKey: 'mTask',   label: 'Task',       getOptions: () => [...new Set(state.tasks.map(t => t.task_name))].sort().map(v => ({ value: v, label: v })) },
-    freq:   { filterKey: 'mFreq',   label: 'Frequency',  getOptions: () => [...new Set(state.master.map(r => r.freq).filter(Boolean))].sort().map(v => ({ value: v, label: v })) },
-    status: { filterKey: 'mStatus', label: 'Status',     getOptions: () => ['Today', 'Delayed', 'Done', 'Upcoming Focus'].map(v => ({ value: v, label: v })) },
-  };
-  const meta = metaMap[id];
-  if (!meta) return;
-
-  const rect = anchor.getBoundingClientRect();
-  const popover = document.createElement('div');
-  popover.dataset.id = id;
-  popover.className = 'fixed bg-white rounded-xl shadow-lift border border-slate-200 z-40 w-72 max-h-96 flex flex-col animate-pop';
-  // Position: prefer below the anchor; if too low, place above
-  const top = rect.bottom + 6;
-  const left = Math.min(rect.left, window.innerWidth - 300);
-  popover.style.top = top + 'px';
-  popover.style.left = Math.max(8, left) + 'px';
-
-  const current = state.filters[meta.filterKey];
-  const options = meta.getOptions();
-
-  popover.innerHTML = `
-    <div class="p-3 border-b border-slate-100">
-      <div class="text-[10px] font-semibold uppercase tracking-widest text-slate-500 mb-2">Filter by ${meta.label}</div>
-      <div class="flex items-center gap-2 bg-slate-50 rounded-lg px-2 py-1.5">
-        <span class="material-symbols-outlined text-slate-400 text-[14px]">search</span>
-        <input id="pop-search" placeholder="Search..." class="flex-1 bg-transparent outline-none text-sm" />
-      </div>
-    </div>
-    <div class="flex-1 overflow-auto p-1.5" id="pop-list">
-      ${options.length === 0 ? '<div class="px-3 py-4 text-sm text-slate-400">No values</div>' : options.map(o => `
-        <button data-value="${escapeHtml(String(o.value))}" class="w-full flex items-center gap-2 text-left px-3 py-2 rounded-lg text-sm transition ${current === o.value ? 'bg-brand-50 text-brand font-semibold' : 'text-slate-700 hover:bg-slate-50'}">
-          <span class="material-symbols-outlined text-[16px] ${current === o.value ? 'text-brand' : 'text-transparent'}">check</span>
-          <span class="flex-1 truncate">${escapeHtml(o.label)}</span>
-        </button>
-      `).join('')}
-    </div>
-    <div class="p-2 border-t border-slate-100 flex items-center gap-2">
-      <button id="pop-clear" class="flex-1 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 py-1.5 rounded-lg transition">Clear</button>
-      <button id="pop-close" class="text-xs font-semibold text-slate-600 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition">Close</button>
-    </div>
-  `;
-  document.body.appendChild(popover);
-  popoverEl = popover;
-
-  const searchInput = popover.querySelector('#pop-search');
-  searchInput.focus();
-  searchInput.addEventListener('input', e => {
-    const q = e.target.value.toLowerCase();
-    popover.querySelectorAll('#pop-list [data-value]').forEach(b => {
-      b.style.display = b.textContent.toLowerCase().includes(q) ? '' : 'none';
-    });
-  });
-  popover.querySelectorAll('[data-value]').forEach(b => b.addEventListener('click', () => {
-    state.filters[meta.filterKey] = b.dataset.value;
-    if (meta.filterKey === 'mDoer') {
-      state.filters.mTask = '';
-      // Smart dependent filter — auto-set department for the picked doer (admin only)
-      if (state.user?.isAdmin) {
-        const doer = state.doers.find(d => d.name === b.dataset.value);
-        if (doer?.department) state.filters.mDept = doer.department;
-      }
-    }
-    closePopover();
-    renderMaster();
-  }));
-  popover.querySelector('#pop-clear').addEventListener('click', () => {
-    state.filters[meta.filterKey] = '';
-    if (meta.filterKey === 'mDoer' && state.user?.isAdmin) state.filters.mDept = '';
-    closePopover();
-    renderMaster();
-  });
-  popover.querySelector('#pop-close').addEventListener('click', closePopover);
-
-  setTimeout(() => {
-    document.addEventListener('click', onDocClickClose);
-    document.addEventListener('keydown', onPopoverKey);
-  }, 0);
 }
 
 // Optimistic mark done / undo
@@ -2413,19 +2383,16 @@ function markDone(occurrenceKey) {
       renderMaster();
     });
 }
-function markUndone(occurrenceKey) {
-  // No undo endpoint yet — show toast.
-  toast('Undo not available — re-enable via Tasks edit', 'warn');
-}
 
 // ─── TASKS ────────────────────────────────────────────────────────────
 const FREQ_OPTIONS = ['D','W','F','M','Q','Y'];
 
 function renderTasks() {
-  // Filter bar
   const f = state.filters;
-  const baseTasks = state.user?.isAdmin ? state.tasks : state.tasks.filter(t => t.doer_email === state.user.email);
-  const visibleDoers = state.user?.isAdmin ? state.doers : state.doers.filter(d => d.email === state.user.email);
+  const isAdmin = state.user?.isAdmin;
+  const today = todayIso();
+  const baseTasks = isAdmin ? state.tasks : state.tasks.filter(t => t.doer_email === state.user.email);
+  const visibleDoers = isAdmin ? state.doers : state.doers.filter(d => d.email === state.user.email);
   // Cross-filtering: each dropdown's options come from the task set filtered
   // by every OTHER selected filter (not its own). So picking Freq=M narrows
   // the Doer list to doers who actually have an M task, etc.
@@ -2436,8 +2403,9 @@ function renderTasks() {
       if (skip !== 'tDept'   && f.tDept   && deptForEmail(t.doer_email) !== f.tDept) return false;
       if (skip !== 'tFreq'   && f.tFreq   && t.frequency !== f.tFreq) return false;
       if (skip !== 'tSearch' && dq        && !(t.task_name || '').toLowerCase().includes(dq)) return false;
-      if (skip !== 'tFrom'   && f.tFrom   && (String(t.start_date) || '') < f.tFrom) return false;
-      if (skip !== 'tTo'     && f.tTo     && (String(t.start_date) || '') > f.tTo)   return false;
+      if (skip !== 'tFrom'   && f.tFrom   && String(t.start_date || '') < f.tFrom) return false;
+      if (skip !== 'tTo'     && f.tTo     && String(t.start_date || '') > f.tTo)   return false;
+      if (skip !== 'tStatus' && f.tStatus && (t.status || 'Active') !== f.tStatus) return false;
       return true;
     });
   };
@@ -2449,81 +2417,45 @@ function renderTasks() {
   if (f.tDoer) eligibleDoerEmails.add(f.tDoer);
   if (f.tDept) eligibleDepts.add(f.tDept);
   if (f.tFreq) eligibleFreqs.add(f.tFreq);
-  const doerOptions = visibleDoers.filter(d => eligibleDoerEmails.has(d.email));
+  const doerOptions = visibleDoers.filter(d => eligibleDoerEmails.has(d.email)).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   const deptOptions = [...eligibleDepts].sort();
-  const freqOptions = [...eligibleFreqs].sort();
+  const freqOptions = [...eligibleFreqs].sort((a, b) => Object.keys(FREQ_LABELS).indexOf(a) - Object.keys(FREQ_LABELS).indexOf(b));
+
+  const chips = [
+    f.tDoer   && { label: 'Doer',       value: doerOf(f.tDoer)?.name || f.tDoer, clear: () => { f.tDoer = ''; if (isAdmin) f.tDept = ''; } },
+    f.tDept   && { label: 'Department', value: f.tDept,            clear: () => { f.tDept = ''; } },
+    f.tSearch && { label: 'Task',       value: f.tSearch,          clear: () => { f.tSearch = ''; } },
+    f.tFreq   && { label: 'Frequency',  value: freqLabel(f.tFreq), clear: () => { f.tFreq = ''; } },
+    f.tFrom   && { label: 'Starts from', value: fmtDate(f.tFrom),  clear: () => { f.tFrom = ''; } },
+    f.tTo     && { label: 'Starts by',  value: fmtDate(f.tTo),     clear: () => { f.tTo = ''; } },
+  ].filter(Boolean);
 
   $('#tasks-filters').innerHTML = `
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-      <div>
-        <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Doer</label>
-        <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
-          <span class="material-symbols-outlined text-slate-400 text-[16px]">person</span>
-          <select id="tf-doer" class="bg-transparent outline-none text-sm w-full">
-            <option value="">All doers</option>
-            ${doerOptions.map(d => `<option value="${escapeHtml(d.email)}" ${f.tDoer === d.email ? 'selected' : ''}>${escapeHtml(d.name)}</option>`).join('')}
-          </select>
-        </div>
-      </div>
-      ${state.user?.isAdmin ? `
-      <div>
-        <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Department</label>
-        <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
-          <span class="material-symbols-outlined text-slate-400 text-[16px]">domain</span>
-          <select id="tf-dept" class="bg-transparent outline-none text-sm w-full">
-            <option value="">All departments</option>
-            ${deptOptions.map(d => `<option value="${escapeHtml(d)}" ${f.tDept === d ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
-          </select>
-        </div>
-      </div>` : ''}
-      <div class="relative" id="tf-search-wrap">
-        <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Task</label>
-        <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
-          <span class="material-symbols-outlined text-slate-400 text-[16px]">search</span>
-          <input id="tf-search" type="text" autocomplete="off" placeholder="Search task name…"
-                 value="${escapeHtml(f.tSearch)}"
-                 class="bg-transparent outline-none text-sm w-full placeholder:text-slate-400" />
-          ${f.tSearch ? `<button id="tf-search-clear" type="button" class="h-5 w-5 grid place-items-center rounded text-slate-400 hover:text-red-700 hover:bg-red-50 transition shrink-0" title="Clear search"><span class="material-symbols-outlined text-[14px]">close</span></button>` : ''}
-          <span class="material-symbols-outlined text-slate-400 text-[14px] shrink-0">expand_more</span>
-        </div>
-        <div id="tf-search-list" class="hidden absolute z-50 mt-1 left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-lift max-h-64 overflow-auto py-1">
-          ${eligibleTaskNames.map(name => `
-            <button data-value="${escapeHtml(name)}" type="button" class="w-full text-left px-3 py-1.5 text-sm text-slate-700 hover:bg-brand-50 transition truncate">${escapeHtml(name)}</button>
-          `).join('')}
-        </div>
-      </div>
-      <div>
-        <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Frequency</label>
-        <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
-          <span class="material-symbols-outlined text-slate-400 text-[16px]">repeat</span>
-          <select id="tf-freq" class="bg-transparent outline-none text-sm w-full">
-            <option value="">All frequencies</option>
-            ${freqOptions.map(q => `<option value="${escapeHtml(q)}" ${f.tFreq === q ? 'selected' : ''}>${escapeHtml(q)}</option>`).join('')}
-          </select>
-        </div>
-      </div>
-      <div>
-        <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">From (start)</label>
-        <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
-          <span class="material-symbols-outlined text-slate-400 text-[16px]">event</span>
-          <input id="tf-from" type="date" value="${f.tFrom}" class="bg-transparent outline-none text-sm w-full" />
-        </div>
-      </div>
-      <div>
-        <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">To (start)</label>
-        <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
-          <span class="material-symbols-outlined text-slate-400 text-[16px]">event</span>
-          <input id="tf-to" type="date" value="${f.tTo}" class="bg-transparent outline-none text-sm w-full" />
-        </div>
+    ${filterField('Doer', 'person', `
+        <select id="tf-doer" class="bg-transparent outline-none text-sm w-full min-w-0">
+          <option value="">All doers</option>
+          ${doerOptions.map(d => `<option value="${escapeHtml(d.email)}" ${f.tDoer === d.email ? 'selected' : ''}>${escapeHtml(d.name)}${d.status === 'Inactive' ? ' (inactive)' : ''}</option>`).join('')}
+        </select>`)}</div>
+    ${isAdmin ? `${filterField('Department', 'domain', `
+        <select id="tf-dept" class="bg-transparent outline-none text-sm w-full min-w-0">
+          <option value="">All departments</option>
+          ${deptOptions.map(d => `<option value="${escapeHtml(d)}" ${f.tDept === d ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
+        </select>`)}</div>` : ''}
+    ${filterField('Task', 'search', `
+        <input id="tf-search" type="text" autocomplete="off" placeholder="Search task…" value="${escapeHtml(f.tSearch)}" class="bg-transparent outline-none text-sm w-full min-w-0 placeholder:text-slate-400" />
+        ${f.tSearch ? filterClearBtn('tf-search-clear') : ''}`, 'class="relative" id="tf-search-wrap"')}
+      <div id="tf-search-list" class="hidden absolute z-50 mt-1 left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-lift max-h-64 overflow-auto py-1">
+        ${eligibleTaskNames.map(name => `<button data-value="${escapeHtml(name)}" type="button" class="w-full text-left px-3 py-1.5 text-sm text-slate-700 hover:bg-brand-50 transition truncate">${escapeHtml(name)}</button>`).join('')}
       </div>
     </div>
-    <div class="mt-3 flex items-center justify-between gap-2">
-      <span class="text-[10px] uppercase tracking-widest text-slate-400">${activeTasksFilterCount()} filter${activeTasksFilterCount() === 1 ? '' : 's'} active</span>
-      <button id="tf-clear" ${activeTasksFilterCount() === 0 ? 'disabled' : ''} class="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg transition ${activeTasksFilterCount() === 0 ? 'text-slate-400 bg-slate-50 cursor-not-allowed' : 'text-red-700 bg-red-50 hover:bg-red-100'}">
-        <span class="material-symbols-outlined text-[14px]">filter_alt_off</span>
-        Clear filters
-      </button>
-    </div>
+    ${filterField('Frequency', 'repeat', `
+        <select id="tf-freq" class="bg-transparent outline-none text-sm w-full min-w-0">
+          <option value="">All frequencies</option>
+          ${freqOptions.map(q => `<option value="${escapeHtml(q)}" ${f.tFreq === q ? 'selected' : ''}>${escapeHtml(freqLabel(q))}</option>`).join('')}
+        </select>`)}</div>
+    ${filterField('Starts from', 'event', `<input id="tf-from" type="date" value="${f.tFrom}" class="bg-transparent outline-none text-sm w-full min-w-0" />`)}</div>
+    ${filterField('Starts by', 'event', `<input id="tf-to" type="date" value="${f.tTo}" class="bg-transparent outline-none text-sm w-full min-w-0" />`)}</div>
+    ${chips.length ? `<div class="col-span-full pt-1">${filterChipsHtml(chips)}</div>` : ''}
   `;
 
   const wire = (id, key) => $('#' + id)?.addEventListener('change', e => { state.filters[key] = e.target.value; renderTasks(); });
@@ -2532,10 +2464,7 @@ function renderTasks() {
   // Smart dependent: picking a doer auto-fills their department (admin only)
   $('#tf-doer')?.addEventListener('change', e => {
     state.filters.tDoer = e.target.value;
-    if (state.user?.isAdmin) {
-      const doer = state.doers.find(d => d.email === e.target.value);
-      state.filters.tDept = doer?.department || '';
-    }
+    if (isAdmin) state.filters.tDept = doerOf(e.target.value)?.department || '';
     renderTasks();
   });
 
@@ -2548,12 +2477,9 @@ function renderTasks() {
       const open  = () => list.classList.remove('hidden');
       const close = () => list.classList.add('hidden');
       const outside = (e) => { if (!wrap.contains(e.target)) { close(); document.removeEventListener('click', outside); } };
-      const filterList = (q) => {
-        const Q = q.toLowerCase();
-        list.querySelectorAll('[data-value]').forEach(b => {
-          b.style.display = b.textContent.toLowerCase().includes(Q) ? '' : 'none';
-        });
-      };
+      const filterList = (q) => list.querySelectorAll('[data-value]').forEach(b => {
+        b.style.display = b.textContent.toLowerCase().includes(q.toLowerCase()) ? '' : 'none';
+      });
       el.addEventListener('focus', () => {
         open();
         filterList(el.value);
@@ -2583,50 +2509,63 @@ function renderTasks() {
     }
   }
   $('#tf-search-clear')?.addEventListener('click', () => { state.filters.tSearch = ''; renderTasks(); });
+  wireFilterChips($('#tasks-filters'), chips, renderTasks);
 
-  $('#tf-clear')?.addEventListener('click', () => {
-    state.filters.tDoer = ''; state.filters.tDept = ''; state.filters.tSearch = ''; state.filters.tFreq = '';
-    state.filters.tFrom = ''; state.filters.tTo = '';
-    renderTasks();
-  });
-
-  // Apply filters — task name is contains-match (case-insensitive)
-  const q = (f.tSearch || '').trim().toLowerCase();
-  const tasks = baseTasks.filter(t => {
-    if (f.tDoer && t.doer_email !== f.tDoer) return false;
-    if (f.tDept) {
-      const d = state.doers.find(x => x.email === t.doer_email);
-      if ((d?.department || '') !== f.tDept) return false;
-    }
-    if (f.tFreq && t.frequency !== f.tFreq) return false;
-    if (q && !(t.task_name || '').toLowerCase().includes(q)) return false;
-    if (f.tFrom && t.start_date < f.tFrom) return false;
-    if (f.tTo   && t.start_date > f.tTo) return false;
-    return true;
-  });
-
-  $('#tasks-count').textContent = `${fmtNum(tasks.length)} of ${fmtNum(baseTasks.length)} tasks`;
+  // Toolbar: count + Active/Inactive switch (counts respect the other filters).
+  const tasks = filteredTasksExcept('');
+  const statusBase = filteredTasksExcept('tStatus');
+  const inactiveCount = statusBase.filter(t => t.status === 'Inactive').length;
+  $('#tasks-count').textContent = `${fmtNum(tasks.length)} task${tasks.length === 1 ? '' : 's'}`
+    + (tasks.length !== baseTasks.length ? ` of ${fmtNum(baseTasks.length)}` : '');
+  $('#tasks-status').innerHTML = segmentedHtml('tStatus', [
+    { value: '',         label: 'All',      count: statusBase.length },
+    { value: 'Active',   label: 'Active',   count: statusBase.length - inactiveCount },
+    { value: 'Inactive', label: 'Inactive', count: inactiveCount },
+  ], f.tStatus);
+  $$('#tasks-status [data-seg]').forEach(b => b.addEventListener('click', () => { state.filters.tStatus = b.dataset.value; renderTasks(); }));
 
   $('#tasks-tbody').innerHTML = tasks.length === 0 ? `
-    <tr><td colspan="7" class="px-5 py-12 text-center text-sm text-slate-500"><span class="material-symbols-outlined text-slate-300 text-4xl block mb-2">filter_alt_off</span>No matching tasks.</td></tr>
-  ` : tasks.map(t => `
+    <tr><td colspan="5" class="px-5 py-12 text-center">
+      <span class="material-symbols-outlined text-slate-300 text-4xl block mb-2">filter_alt_off</span>
+      <p class="text-sm font-semibold text-slate-700">${baseTasks.length ? 'No tasks match these filters' : 'No tasks yet'}</p>
+      ${chips.length || f.tStatus ? '<button type="button" id="tt-empty-clear" class="mt-2 text-xs font-semibold text-brand-700 hover:underline">Clear filters</button>' : ''}
+    </td></tr>
+  ` : tasks.map(t => {
+    const doer = doerOf(t.doer_email);
+    const inactive = t.status === 'Inactive';
+    const ended = !!t.end_date && t.end_date < today;
+    const doerOff = doer?.status === 'Inactive';
+    const muted = inactive || ended || doerOff;
+    const tags = [
+      inactive && tagHtml('Inactive', 'bg-slate-100 text-slate-600', 'Paused — no dates are scheduled'),
+      !inactive && ended && tagHtml('Ended', 'bg-slate-100 text-slate-600', `Ended ${fmtDate(t.end_date)}`),
+      !inactive && !ended && t.start_date > today && tagHtml(`Starts ${fmtDate(t.start_date)}`, 'bg-brand-50 text-brand-700'),
+      doerOff && tagHtml('Doer inactive', 'bg-amber-50 text-amber-800', 'This doer is deactivated, so no dates are scheduled for them'),
+    ].filter(Boolean).join('');
+    const name = escapeHtml(t.task_name);
+    return `
     <tr class="hover:bg-slate-50 transition">
-      <td class="px-5 py-3 text-sm font-medium text-slate-900">${escapeHtml(t.task_name)}</td>
-      <td class="px-5 py-3 text-sm text-slate-600">${escapeHtml(t.doer_email)}</td>
-      <td class="px-5 py-3 text-xs text-slate-500 uppercase tracking-widest">${escapeHtml(t.frequency)}</td>
-      <td class="px-5 py-3 text-sm text-slate-600 num">${fmtDate(t.start_date)}</td>
-      <td class="px-5 py-3 text-sm text-slate-500 num">${t.end_date ? fmtDate(t.end_date) : '—'}</td>
-      <td class="px-5 py-3"><span class="badge ${t.status === 'Active' ? 'badge-Done' : 'badge-Scheduled'}">${t.status}</span></td>
-      <td class="px-5 py-3 text-right whitespace-nowrap">
-        ${state.user?.isAdmin ? `
-        <button data-edit="${escapeHtml(t.task_id)}" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition"><span class="material-symbols-outlined text-[14px]">edit</span>Edit</button>
-        <button data-del="${escapeHtml(t.task_id)}" class="inline-flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition"><span class="material-symbols-outlined text-[14px]">delete</span></button>` : '—'}
+      <td class="px-4 py-2.5 min-w-[16rem]">
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span class="text-sm font-medium ${muted ? 'text-slate-500' : 'text-slate-900'}">${name}</span>${tags}
+        </div>
       </td>
-    </tr>
-  `).join('');
+      <td class="px-4 py-2.5 whitespace-nowrap" title="${escapeHtml(t.doer_email)}">
+        <div class="text-sm ${muted ? 'text-slate-500' : 'text-slate-800'}">${escapeHtml(doer?.name || t.doer_email)}</div>
+        <div class="text-xs text-slate-500">${escapeHtml(doer?.department || (doer ? '—' : 'Not in Doers'))}</div>
+      </td>
+      <td class="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap" title="${escapeHtml(t.frequency)}">${escapeHtml(freqLabel(t.frequency))}</td>
+      <td class="px-4 py-2.5 text-sm text-slate-600 whitespace-nowrap num">${fmtDate(t.start_date)} <span class="text-slate-400">→</span> ${t.end_date ? fmtDate(t.end_date) : '<span class="text-slate-400">ongoing</span>'}</td>
+      <td class="px-3 py-1.5 text-right whitespace-nowrap">
+        ${isAdmin ? iconBtn('edit', 'Edit', `data-edit="${escapeHtml(t.task_id)}"`, { aria: `Edit ${t.task_name}` })
+                  + iconBtn('delete', 'Delete', `data-del="${escapeHtml(t.task_id)}"`, { tone: 'danger', aria: `Delete ${t.task_name}` }) : ''}
+      </td>
+    </tr>`;
+  }).join('');
 
   $$('#tasks-tbody [data-edit]').forEach(b => b.addEventListener('click', () => openTaskModal(state.tasks.find(t => t.task_id === b.dataset.edit))));
   $$('#tasks-tbody [data-del]').forEach(b => b.addEventListener('click', () => deleteTask(b.dataset.del)));
+  $('#tt-empty-clear')?.addEventListener('click', () => { chips.forEach(c => c.clear()); state.filters.tStatus = ''; renderTasks(); });
 }
 
 $('#task-add-btn').addEventListener('click', () => openTaskModal());
@@ -2638,7 +2577,7 @@ function openTaskModal(task) {
   const assignableDoers = state.doers.filter(d => d.status !== 'Inactive' || (isEdit && d.email === task.doer_email));
   modal(`${isEdit ? 'Edit' : 'New'} task`, `
     <form id="task-form" class="grid grid-cols-2 gap-3">
-      <label class="col-span-2"><span class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Task name</span>
+      <label class="col-span-2"><span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Task name</span>
         <input name="task_name" required value="${escapeHtml(task?.task_name || '')}" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20" />
       </label>
       ${!isEdit ? `
@@ -2650,32 +2589,35 @@ function openTaskModal(task) {
         </div>
         <span class="material-symbols-outlined text-brand text-[20px]">groups</span>
       </label>` : ''}
-      <label id="task-doer-field"><span class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Doer</span>
+      <label id="task-doer-field"><span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Doer</span>
         <select name="doer_email" required class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20">
           ${isEdit ? '' : '<option value="" disabled selected>Select a doer…</option>'}
           ${assignableDoers.map(d => `<option value="${escapeHtml(d.email)}" ${task?.doer_email === d.email ? 'selected' : ''}>${escapeHtml(d.name)} (${escapeHtml(d.email)})</option>`).join('')}
         </select>
       </label>
-      <label><span class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Frequency</span>
+      <label><span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Frequency</span>
         <select name="frequency" required class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20">
-          ${FREQ_OPTIONS.map(f => `<option value="${f}" ${task?.frequency === f ? 'selected' : ''}>${f}</option>`).join('')}
+          ${[...FREQ_OPTIONS, ...(task?.frequency && !FREQ_OPTIONS.includes(task.frequency) ? [task.frequency] : [])].map(f => `<option value="${f}" ${task?.frequency === f ? 'selected' : ''}>${escapeHtml(freqLabel(f))}</option>`).join('')}
         </select>
       </label>
-      <label><span class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Start</span>
+      <label><span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Start</span>
         <input name="start_date" type="date" required value="${task?.start_date || ''}" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20" />
       </label>
-      <label><span class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">End (optional)</span>
+      <label><span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">End (optional)</span>
         <input name="end_date" type="date" value="${task?.end_date || ''}" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20" />
       </label>
-      <label class="col-span-2"><span class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Assigned by</span>
+      <label class="col-span-2"><span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Assigned by</span>
         <input name="assigned_by" value="${escapeHtml(task?.assigned_by || '')}" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20" />
       </label>
-      <label class="col-span-2"><span class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Status</span>
+      <label class="col-span-2"><span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Status</span>
         <select name="status" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20">
           <option value="Active"   ${task?.status !== 'Inactive' ? 'selected' : ''}>Active</option>
-          <option value="Inactive" ${task?.status === 'Inactive' ? 'selected' : ''}>Inactive</option>
+          <option value="Inactive" ${task?.status === 'Inactive' ? 'selected' : ''}>Inactive — paused, no dates scheduled</option>
         </select>
       </label>
+      <p class="col-span-2 text-xs text-slate-500 leading-relaxed">${isEdit
+        ? 'Saving reschedules this task’s pending dates; Done dates are kept. Setting it Inactive removes its pending dates.'
+        : 'Dates are scheduled from the start date to the end date (or the financial-year end), skipping Sundays and holidays.'}</p>
     </form>
   `, async () => {
     const f = new FormData($('#task-form'));
@@ -2722,15 +2664,31 @@ function openTaskModal(task) {
   }
 }
 
-async function deleteTask(id) {
+function deleteTask(id) {
   const t = state.tasks.find(x => x.task_id === id);
-  if (!confirm(`Delete task "${t?.task_name || id}"?\n\nPast Done occurrences will be preserved in the archive (visible in scorecards).\nFuture / pending occurrences will be removed.`)) return;
-  try {
-    const r = await api('/api/tasks/' + id, { method: 'DELETE' });
-    toast(`Task deleted. ${r.archivedDone || 0} past Done occurrence(s) preserved in archive.`, 'success');
-    await refreshBootstrap();
-    switchView('tasks');
-  } catch (err) { toast(err.message, 'error'); }
+  if (!t) return;
+  confirmModal({
+    title: 'Delete task?',
+    body: `
+      <p class="text-sm font-semibold text-slate-900">${escapeHtml(t.task_name)}</p>
+      <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(doerOf(t.doer_email)?.name || t.doer_email)} · ${escapeHtml(freqLabel(t.frequency))}</p>
+      <ul class="text-xs text-slate-600 mt-3 space-y-1 list-disc pl-4">
+        <li>Done dates are kept in the archive, so scorecards don't change.</li>
+        <li>Pending and upcoming dates are removed.</li>
+      </ul>
+      <p class="text-xs text-slate-500 mt-3">To stop it without deleting, edit it and set Status to Inactive.</p>`,
+    confirmLabel: 'Delete task',
+    tone: 'danger',
+    onConfirm: async () => {
+      try {
+        const r = await api('/api/tasks/' + id, { method: 'DELETE' });
+        toast(`Task deleted · ${r.archivedDone || 0} Done date${r.archivedDone === 1 ? '' : 's'} kept in the archive`, 'success');
+        await refreshBootstrap();
+        switchView('tasks');
+        return true;
+      } catch (err) { toast(err.message, 'error'); return false; }
+    },
+  });
 }
 
 // ─── SCORECARD ────────────────────────────────────────────────────────
@@ -3229,8 +3187,6 @@ function renderReliabilityScore(k, streakFullDays = 20) {
     </div>
   `;
 }
-
-const FREQ_LABELS = { D: 'Daily', W: 'Weekly', F: 'Fortnightly', M: 'Monthly', Q: 'Quarterly', Y: 'Yearly' };
 
 // "4 of 6 due on time · 1 late · 1 not done" — exact counts behind a task's on-time %.
 function taskCountsLine(t) {
@@ -3802,74 +3758,73 @@ function doScorecardExport() {
 function renderDoers() {
   const f = state.filters;
   const q = (f.dSearch || '').trim().toLowerCase();
+  const search = $('#df-search');
+  if (search.value !== f.dSearch) search.value = f.dSearch;
 
-  // Search bar
-  $('#doers-filters').innerHTML = `
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <div>
-        <label class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Search</label>
-        <div class="mt-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-brand/20">
-          <span class="material-symbols-outlined text-slate-400 text-[16px]">search</span>
-          <input id="df-search" type="text" autocomplete="off" placeholder="Search by name, email or department…"
-                 value="${escapeHtml(f.dSearch)}"
-                 class="bg-transparent outline-none text-sm w-full placeholder:text-slate-400" />
-          ${f.dSearch ? `<button id="df-search-clear" type="button" class="h-5 w-5 grid place-items-center rounded text-slate-400 hover:text-red-700 hover:bg-red-50 transition shrink-0" title="Clear"><span class="material-symbols-outlined text-[14px]">close</span></button>` : ''}
-        </div>
-      </div>
-    </div>
-  `;
-  const searchEl = $('#df-search');
-  if (searchEl) {
-    let timer;
-    searchEl.addEventListener('input', e => {
-      clearTimeout(timer);
-      const v = e.target.value;
-      timer = setTimeout(() => {
-        state.filters.dSearch = v;
-        renderDoers();
-        const fresh = $('#df-search');
-        if (fresh) { fresh.focus(); fresh.setSelectionRange(v.length, v.length); }
-      }, 180);
-    });
-    searchEl.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { state.filters.dSearch = ''; renderDoers(); }
-    });
+  // Tasks per doer — all statuses count, since the backend refuses to delete
+  // a doer who has any.
+  const taskCount = new Map();
+  for (const t of state.tasks) {
+    const c = taskCount.get(t.doer_email) || { active: 0, total: 0 };
+    c.total++;
+    if (t.status !== 'Inactive') c.active++;
+    taskCount.set(t.doer_email, c);
   }
-  $('#df-search-clear')?.addEventListener('click', () => { state.filters.dSearch = ''; renderDoers(); });
 
-  // Apply filter
-  const doers = state.doers.filter(d => !q
+  const matches = state.doers.filter(d => !q
     || (d.name || '').toLowerCase().includes(q)
     || (d.email || '').toLowerCase().includes(q)
     || (d.department || '').toLowerCase().includes(q));
+  const inactiveCount = matches.filter(d => d.status === 'Inactive').length;
+  const doers = matches
+    .filter(d => !f.dStatus || (d.status || 'Active') === f.dStatus)
+    .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 
-  $('#doers-count').textContent = `${fmtNum(doers.length)} of ${fmtNum(state.doers.length)} doers`;
+  $('#doers-count').textContent = q ? `${fmtNum(matches.length)} match${matches.length === 1 ? '' : 'es'}` : '';
+  $('#doers-status').innerHTML = segmentedHtml('dStatus', [
+    { value: '',         label: 'All',      count: matches.length },
+    { value: 'Active',   label: 'Active',   count: matches.length - inactiveCount },
+    { value: 'Inactive', label: 'Inactive', count: inactiveCount },
+  ], f.dStatus);
+  $$('#doers-status [data-seg]').forEach(b => b.addEventListener('click', () => { state.filters.dStatus = b.dataset.value; renderDoers(); }));
 
   $('#doers-tbody').innerHTML = doers.length === 0 ? `
-    <tr><td colspan="5" class="px-5 py-12 text-center text-sm text-slate-500"><span class="material-symbols-outlined text-slate-300 text-4xl block mb-2">filter_alt_off</span>${state.doers.length === 0 ? 'No doers yet.' : 'No matching doers.'}</td></tr>
+    <tr><td colspan="4" class="px-5 py-12 text-center">
+      <span class="material-symbols-outlined text-slate-300 text-4xl block mb-2">person_search</span>
+      <p class="text-sm font-semibold text-slate-700">${state.doers.length === 0 ? 'No doers yet' : 'No doers match'}</p>
+      ${q || f.dStatus ? '<button type="button" id="dt-empty-clear" class="mt-2 text-xs font-semibold text-brand-700 hover:underline">Clear search</button>' : ''}
+    </td></tr>
   ` : doers.map(d => {
     const inactive = d.status === 'Inactive';
+    const tc = taskCount.get(d.email) || { active: 0, total: 0 };
+    const name = d.name || d.email;
     return `
-    <tr class="hover:bg-slate-50 transition ${inactive ? 'bg-slate-50/60' : ''}">
-      <td class="px-5 py-3 text-sm font-medium ${inactive ? 'text-slate-400' : 'text-slate-900'}">
-        <div class="flex items-center gap-2.5">
-          <div class="h-7 w-7 rounded-full bg-gradient-to-br ${inactive ? 'from-slate-300 to-slate-400' : 'from-brand-300 to-brand'} text-white text-[10px] font-semibold grid place-items-center">${initials(d.name)}</div>
-          <span>${escapeHtml(d.name)}</span>
+    <tr class="hover:bg-slate-50 transition">
+      <td class="px-4 py-2.5">
+        <div class="flex items-center gap-3">
+          <div class="h-8 w-8 shrink-0 rounded-full bg-gradient-to-br ${inactive ? 'from-slate-300 to-slate-400' : 'from-brand-300 to-brand'} text-white text-[11px] font-semibold grid place-items-center">${initials(d.name)}</div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span class="text-sm font-medium ${inactive ? 'text-slate-500' : 'text-slate-900'}">${escapeHtml(name)}</span>
+              ${inactive ? tagHtml('Inactive', 'bg-slate-100 text-slate-600', 'Deactivated — no dates are scheduled for them') : ''}
+            </div>
+            <div class="text-xs text-slate-500 truncate">${escapeHtml(d.email)}</div>
+          </div>
         </div>
       </td>
-      <td class="px-5 py-3 text-sm ${inactive ? 'text-slate-400' : 'text-slate-600'}">${escapeHtml(d.department || '—')}</td>
-      <td class="px-5 py-3 text-sm ${inactive ? 'text-slate-400' : 'text-slate-500'}">${escapeHtml(d.email)}</td>
-      <td class="px-5 py-3">
-        ${inactive
-          ? `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full"><span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>Inactive</span>`
-          : `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Active</span>`}
+      <td class="px-4 py-2.5 text-sm ${inactive ? 'text-slate-500' : 'text-slate-700'}">${escapeHtml(d.department || '—')}</td>
+      <td class="px-4 py-2.5 whitespace-nowrap">
+        ${tc.total
+          ? `<button type="button" data-tasks="${escapeHtml(d.email)}" title="Open ${escapeHtml(name)}'s tasks" class="text-sm font-medium text-brand-700 hover:underline num">${fmtNum(tc.active)} active</button>${tc.total > tc.active ? `<span class="text-xs text-slate-500 num"> · ${fmtNum(tc.total - tc.active)} inactive</span>` : ''}`
+          : '<span class="text-xs text-slate-400">No tasks</span>'}
       </td>
-      <td class="px-5 py-3 text-right whitespace-nowrap">
+      <td class="px-3 py-1.5 text-right whitespace-nowrap">
         ${inactive
-          ? `<button data-activate="${d.id}" class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition"><span class="material-symbols-outlined text-[14px]">play_circle</span>Reactivate</button>`
-          : `<button data-deactivate="${d.id}" class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-lg transition"><span class="material-symbols-outlined text-[14px]">pause_circle</span>Deactivate</button>`}
-        <button data-edit="${d.id}" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition"><span class="material-symbols-outlined text-[14px]">edit</span>Edit</button>
-        <button data-del="${d.id}" class="inline-flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition"><span class="material-symbols-outlined text-[14px]">delete</span></button>
+          ? iconBtn('play_circle', 'Reactivate', `data-activate="${d.id}"`, { aria: `Reactivate ${name}` })
+          : iconBtn('pause_circle', 'Deactivate', `data-deactivate="${d.id}"`, { tone: 'warn', aria: `Deactivate ${name}` })}
+        ${iconBtn('edit', 'Edit', `data-edit="${d.id}"`, { aria: `Edit ${name}` })}
+        ${iconBtn('delete', 'Delete', `data-del="${d.id}"`, { tone: 'danger', aria: `Delete ${name}`,
+            disabledReason: tc.total ? `Has ${tc.total} task${tc.total === 1 ? '' : 's'} — delete or reassign them first (or deactivate instead)` : '' })}
       </td>
     </tr>`;
   }).join('');
@@ -3878,61 +3833,96 @@ function renderDoers() {
   $$('#doers-tbody [data-del]').forEach(b => b.addEventListener('click', () => deleteDoer(b.dataset.del)));
   $$('#doers-tbody [data-deactivate]').forEach(b => b.addEventListener('click', () => setDoerStatus(b.dataset.deactivate, 'Inactive')));
   $$('#doers-tbody [data-activate]').forEach(b => b.addEventListener('click', () => setDoerStatus(b.dataset.activate, 'Active')));
+  // "N active" → the Tasks tab filtered to this doer.
+  $$('#doers-tbody [data-tasks]').forEach(b => b.addEventListener('click', () => {
+    Object.assign(state.filters, { tDoer: b.dataset.tasks, tDept: '', tSearch: '', tFreq: '', tFrom: '', tTo: '', tStatus: '' });
+    switchView('tasks');
+  }));
+  $('#dt-empty-clear')?.addEventListener('click', () => { state.filters.dSearch = ''; state.filters.dStatus = ''; renderDoers(); });
 }
 
-async function setDoerStatus(id, status) {
+// Search box is static markup, so it's wired once (no focus juggling on re-render).
+{
+  const el = $('#df-search');
+  let timer;
+  el.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { state.filters.dSearch = el.value; renderDoers(); }, 150);
+  });
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && el.value) { el.value = ''; state.filters.dSearch = ''; renderDoers(); }
+  });
+}
+
+function setDoerStatus(id, status) {
   const d = state.doers.find(x => String(x.id) === String(id));
-  const name = d?.name || 'this doer';
-  const msg = status === 'Inactive'
-    ? `Deactivate ${name}?\n\nCompleted (Done) tasks stay in the records, but all upcoming and pending occurrences will be removed and no new ones will be scheduled.`
-    : `Reactivate ${name}?\n\nOccurrences for their active tasks will be regenerated going forward.`;
-  if (!confirm(msg)) return;
-  try {
-    await api('/api/doers/' + id + '/status', { method: 'PATCH', body: JSON.stringify({ status }) });
-    toast(status === 'Inactive' ? `${name} deactivated — future tasks stopped` : `${name} reactivated`, 'success');
-    await refreshBootstrap();
-    switchView('doers');
-  } catch (err) { toast(err.message, 'error'); }
+  if (!d) return;
+  const name = d.name || d.email;
+  const deactivate = status === 'Inactive';
+  confirmModal({
+    title: `${deactivate ? 'Deactivate' : 'Reactivate'} ${name}?`,
+    body: deactivate ? `
+      <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
+        <li>All their dates that aren't Done — including overdue ones — are removed, and no new ones are scheduled.</li>
+        <li>Done work stays in the records and scorecards.</li>
+        <li>They can't be picked for new tasks until reactivated.</li>
+      </ul>` : `
+      <p class="text-xs text-slate-600 leading-relaxed">Dates for their active tasks are scheduled again from today. Missed dates from while they were inactive don't come back.</p>`,
+    confirmLabel: deactivate ? 'Deactivate' : 'Reactivate',
+    tone: deactivate ? 'warn' : '',
+    onConfirm: async () => {
+      try {
+        await api('/api/doers/' + id + '/status', { method: 'PATCH', body: JSON.stringify({ status }) });
+        toast(deactivate ? `${name} deactivated — their pending dates were removed` : `${name} reactivated`, 'success');
+        await refreshBootstrap();
+        switchView('doers');
+        return true;
+      } catch (err) { toast(err.message, 'error'); return false; }
+    },
+  });
 }
-
-function activeDoersFilterCount() { return state.filters.dSearch ? 1 : 0; }
 
 $('#doer-add-btn').addEventListener('click', () => openDoerModal());
 
 function openDoerModal(doer) {
   const isEdit = !!doer;
+  const label = 'text-[11px] font-semibold uppercase tracking-wider text-slate-500';
+  const input = 'mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20';
   modal(`${isEdit ? 'Edit' : 'New'} doer`, `
     <form id="doer-form" class="space-y-3" autocomplete="off">
-      <label class="block"><span class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Name</span>
-        <input name="name" required value="${escapeHtml(doer?.name || '')}" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20" />
+      <label class="block"><span class="${label}">Name</span>
+        <input name="name" required value="${escapeHtml(doer?.name || '')}" class="${input}" />
       </label>
-      <label class="block"><span class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Department</span>
-        <input name="department" value="${escapeHtml(doer?.department || '')}" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20" />
+      <label class="block"><span class="${label}">Department</span>
+        <input name="department" list="doer-dept-options" value="${escapeHtml(doer?.department || '')}" class="${input}" />
+        <datalist id="doer-dept-options">${[...new Set(state.doers.map(d => d.department).filter(Boolean))].sort().map(d => `<option value="${escapeHtml(d)}"></option>`).join('')}</datalist>
       </label>
-      <label class="block"><span class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Email</span>
-        <input name="email" type="email" required value="${escapeHtml(doer?.email || '')}" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20" />
+      <label class="block"><span class="${label}">Email</span>
+        <input name="email" type="email" required value="${escapeHtml(doer?.email || '')}" class="${input}" />
       </label>
       <div class="grid grid-cols-2 gap-3">
-        <label class="block"><span class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Role</span>
-          <select name="role" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20">
-            <option value="user"  ${doer?.role === 'user'  ? 'selected' : ''}>User</option>
-            <option value="admin" ${doer?.role === 'admin' ? 'selected' : ''}>Admin</option>
+        <label class="block"><span class="${label}">Role</span>
+          <select name="role" ${isEdit ? 'disabled' : ''} class="${input} disabled:opacity-60">
+            ${isEdit ? '<option value="">Loading…</option>' : '<option value="user" selected>User</option><option value="admin">Admin</option>'}
           </select>
         </label>
-        <label class="block"><span class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">${isEdit ? 'New password (optional)' : 'Initial password'}</span>
-          <input name="password" type="password" autocomplete="new-password" ${isEdit ? '' : 'required'} minlength="6" placeholder="${isEdit ? 'Leave blank to keep' : 'Min 6 chars'}" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20" />
+        <label class="block"><span class="${label}">${isEdit ? 'New password (optional)' : 'Initial password'}</span>
+          <input name="password" type="password" autocomplete="new-password" ${isEdit ? '' : 'required'} minlength="6" placeholder="${isEdit ? 'Leave blank to keep' : 'Min 6 chars'}" class="${input}" />
         </label>
       </div>
-      <p class="text-[10px] text-slate-400 leading-relaxed">${isEdit ? 'Updating email or password rewrites the Supabase Auth account. Role change re-flags admin permissions immediately.' : 'A Supabase Auth account is created so this person can log in (email + password, or with Google if their email matches).'}</p>
+      <p id="doer-role-note" class="text-xs text-slate-500 leading-relaxed">${isEdit
+        ? 'Changing the email or password updates their sign-in. A role change applies the next time their app loads or syncs.'
+        : 'A sign-in account is created so they can log in with this email and password (or Google, if the email matches).'}</p>
     </form>
   `, async () => {
-    const f = new FormData($('#doer-form'));
-    const body = Object.fromEntries(f.entries());
+    const body = Object.fromEntries(new FormData($('#doer-form')).entries());
     if (!body.password) delete body.password;
+    // '' = current role couldn't be loaded and none was picked: leave it as is.
+    if (!body.role) delete body.role;
     try {
       if (isEdit) await api('/api/doers/' + doer.id, { method: 'PUT', body: JSON.stringify(body) });
       else        await api('/api/doers',            { method: 'POST', body: JSON.stringify(body) });
-      toast(isEdit ? 'Doer updated' : 'Doer created · auth account ready', 'success');
+      toast(isEdit ? 'Doer updated' : 'Doer created · sign-in ready', 'success');
       await refreshBootstrap();
       switchView('doers');
       return true;
@@ -3940,60 +3930,200 @@ function openDoerModal(doer) {
   });
 
   // Role isn't in the bootstrap doers list (it lives in Supabase Auth /
-  // ADMIN_EMAILS), so fetch it and preselect the dropdown instead of
-  // defaulting to "User".
+  // ADMIN_EMAILS). Hold Save until it loads — saving with a guessed "User"
+  // used to demote admins. If it can't load, the role is left unchanged.
   if (isEdit) {
+    const sel = document.querySelector('#doer-form select[name="role"]');
+    const save = $('#modal-save');
+    save.disabled = true; save.classList.add('opacity-50');
+    const opts = (role) => `<option value="user" ${role === 'user' ? 'selected' : ''}>User</option><option value="admin" ${role === 'admin' ? 'selected' : ''}>Admin</option>`;
     api('/api/doers/' + doer.id + '/role')
-      .then(({ role }) => {
-        const sel = document.querySelector('#doer-form select[name="role"]');
-        if (sel) sel.value = (role || 'user').toLowerCase();
+      .then(({ role }) => { sel.innerHTML = opts((role || 'user').toLowerCase()); })
+      .catch(() => {
+        sel.innerHTML = '<option value="" selected>Keep current role</option>' + opts('');
+        const note = $('#doer-role-note');
+        if (note) note.insertAdjacentHTML('afterbegin', '<span class="block text-amber-700 mb-1">Couldn’t load their current role — it stays as it is unless you pick one.</span>');
       })
-      .catch(() => {});
+      .finally(() => {
+        if (!sel.isConnected) return;   // dialog closed meanwhile
+        sel.disabled = false; save.disabled = false; save.classList.remove('opacity-50');
+      });
   }
 }
 
-async function deleteDoer(id) {
+function deleteDoer(id) {
   const d = state.doers.find(x => String(x.id) === String(id));
-  if (!confirm(`Delete ${d?.name || 'doer'}?`)) return;
-  try {
-    await api('/api/doers/' + id, { method: 'DELETE' });
-    toast('Doer deleted', 'success');
-    await refreshBootstrap();
-    switchView('doers');
-  } catch (err) { toast(err.message, 'error'); }
+  if (!d) return;
+  confirmModal({
+    title: `Delete ${d.name || d.email}?`,
+    body: `
+      <p class="text-xs text-slate-600 leading-relaxed">This removes the doer and their sign-in account. It can't be undone.</p>
+      <p class="text-xs text-slate-500 leading-relaxed mt-2">If they've just left, <b>Deactivate</b> keeps their history and is reversible.</p>`,
+    confirmLabel: 'Delete doer',
+    tone: 'danger',
+    onConfirm: async () => {
+      try {
+        await api('/api/doers/' + id, { method: 'DELETE' });
+        toast('Doer deleted', 'success');
+        await refreshBootstrap();
+        switchView('doers');
+        return true;
+      } catch (err) { toast(err.message, 'error'); return false; }
+    },
+  });
 }
 
 // ─── HOLIDAYS ─────────────────────────────────────────────────────────
 state.holidays = [];
+state.holidayPlan = { fyStart: '', fyEnd: '' };   // window tasks are generated for (backend FY_START/FY_END)
+state.holidayHidePast = false;
+
+const holidayIsSunday = (iso) => new Date(iso + 'T00:00:00Z').getUTCDay() === 0;
+// Indian financial year (Apr–Mar) a date falls in: 2026 → FY 2026–27.
+const holidayFy = (iso) => +iso.slice(0, 4) - (+iso.slice(5, 7) < 4 ? 1 : 0);
+const holidayWhen = (n) => n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`;
 
 async function renderHolidays() {
   if (!state.user?.isAdmin) return;
   try {
-    state.holidays = await api('/api/holidays');
+    const r = await api('/api/holidays');
+    state.holidays = r.holidays || [];
+    state.holidayPlan = { fyStart: r.fyStart || '', fyEnd: r.fyEnd || '' };
   } catch (err) { toast(err.message, 'error'); state.holidays = []; }
+  renderHolidayPlan();
+  renderHolidayList();
+}
 
-  const rows = state.holidays;
-  $('#holidays-count').textContent = `${rows.length} of ${rows.length} HOLIDAY${rows.length === 1 ? '' : 'S'}`;
-  $('#holidays-tbody').innerHTML = rows.length === 0 ? `
-    <tr><td colspan="4" class="px-5 py-12 text-center text-sm text-slate-500"><span class="material-symbols-outlined text-slate-300 text-4xl block mb-2">event_busy</span>No holidays configured yet. Sundays are still excluded automatically.</td></tr>
-  ` : rows.map(h => {
-    const dt = new Date(h.date);
-    const weekday = dt.toLocaleDateString('en-US', { weekday: 'long' });
+// Right-hand summary: the planning period, how many holidays fall in it, the
+// next one, and a warning when part of the period has none listed.
+function renderHolidayPlan() {
+  const el = $('#holidays-plan');
+  const { fyStart, fyEnd } = state.holidayPlan;
+  el.hidden = !fyStart;
+  if (!fyStart) return;
+  const today = todayIso();
+  const inPlan = state.holidays.filter(h => h.date >= fyStart && h.date <= fyEnd);
+  const working = inPlan.filter(h => !holidayIsSunday(h.date)).length;
+  const next = state.holidays.find(h => h.date >= today);
+  // A list that stops months before the period ends usually means next
+  // year's holidays haven't been added yet (Republic Day, Holi…).
+  const last = inPlan.at(-1)?.date;
+  const gapFrom = !last ? fyStart
+    : daysBetweenIso(last, fyEnd) > 90 ? istIso(new Date(Date.parse(last) + 86400000)) : null;
+  const republicDay = gapFrom && [gapFrom, fyEnd].map(d => d.slice(0, 4) + '-01-26').find(d => d >= gapFrom && d <= fyEnd);
+
+  el.innerHTML = `
+    <div>
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Planning period</p>
+      <p class="text-base font-semibold text-slate-900 num mt-0.5">${fmtDate(fyStart)} – ${fmtDate(fyEnd)}</p>
+      <p class="text-xs text-slate-500 mt-0.5">Tasks are created for these dates only, so holidays outside them change nothing.</p>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div class="rounded-xl bg-slate-50 px-3 py-2.5">
+        <p class="text-2xl font-bold text-slate-900 num">${inPlan.length}</p>
+        <p class="text-[11px] text-slate-500">holiday${inPlan.length === 1 ? '' : 's'} in this period</p>
+      </div>
+      <div class="rounded-xl bg-slate-50 px-3 py-2.5" title="Holidays that fall on a Sunday don't count — Sundays are off anyway">
+        <p class="text-2xl font-bold text-slate-900 num">${working}</p>
+        <p class="text-[11px] text-slate-500">on working days</p>
+      </div>
+    </div>
+    <div>
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Next holiday</p>
+      ${next ? `
+        <p class="text-sm font-semibold text-slate-900 mt-0.5">${escapeHtml(next.name || 'Unnamed holiday')}</p>
+        <p class="text-xs text-slate-500 num">${fmtDate(next.date)} · ${weekdayOf(next.date, 'long')} · ${holidayWhen(daysBetweenIso(today, next.date))}</p>`
+      : `<p class="text-sm text-slate-500 mt-0.5">None listed after today</p>`}
+    </div>
+    ${gapFrom ? `
+    <div class="rounded-xl border border-amber-200 bg-amber-50 p-3.5 flex gap-2.5">
+      <span class="material-symbols-outlined text-amber-600 text-[18px] shrink-0">warning</span>
+      <div class="text-xs text-amber-900 leading-relaxed">
+        <p class="font-semibold">Holidays missing for part of the plan</p>
+        <p class="mt-0.5">Nothing is listed from <b class="num">${fmtDate(gapFrom)}</b> to <b class="num">${fmtDate(fyEnd)}</b>, so tasks will be scheduled on any holiday in that stretch${republicDay ? `, including Republic Day (${fmtDate(republicDay)})` : ''}.</p>
+        <button type="button" id="holidays-plan-import" class="mt-2 inline-flex items-center gap-1 font-semibold text-amber-800 hover:text-amber-950 hover:underline">
+          <span class="material-symbols-outlined text-[16px]">upload_file</span>Import holidays
+        </button>
+      </div>
+    </div>` : ''}
+    <p class="flex gap-1.5 text-[11px] text-slate-500 leading-relaxed">
+      <span class="material-symbols-outlined text-[16px] text-slate-400 shrink-0">info</span>
+      Sundays are always off. Removing or moving a past holiday puts tasks back on that day, and they'll show as overdue.
+    </p>`;
+  $('#holidays-plan-import')?.addEventListener('click', () => openHolidayImportModal());
+}
+
+// Grouped by financial year; past rows and Sunday entries are faded, and the
+// next upcoming holiday is marked.
+function renderHolidayList() {
+  const all = state.holidays;
+  const today = todayIso();
+  const { fyStart, fyEnd } = state.holidayPlan;
+  const next = all.find(h => h.date >= today);
+  const pastCount = all.filter(h => h.date < today).length;
+  const rows = state.holidayHidePast ? all.filter(h => h.date >= today) : all;
+  $('#holidays-count').textContent = `${all.length} holiday${all.length === 1 ? '' : 's'}`
+    + (state.holidayHidePast && pastCount ? ` · ${pastCount} past hidden` : '');
+
+  if (!rows.length) {
+    const [title, sub] = all.length
+      ? ['No upcoming holidays listed', 'Untick “Hide past” to see earlier ones, or add next year’s holidays.']
+      : ['No holidays yet', 'Sundays are always off. Add holidays one at a time or import a list.'];
+    $('#holidays-tbody').innerHTML = `<tr><td colspan="3" class="px-5 py-12 text-center">
+      <span class="material-symbols-outlined text-slate-300 text-4xl block mb-2">event_busy</span>
+      <p class="text-sm font-semibold text-slate-700">${title}</p>
+      <p class="text-xs text-slate-500 mt-1">${sub}</p></td></tr>`;
+    return;
+  }
+
+  const groups = new Map();
+  for (const h of rows) {
+    const fy = holidayFy(h.date);
+    if (!groups.has(fy)) groups.set(fy, []);
+    groups.get(fy).push(h);
+  }
+  $('#holidays-tbody').innerHTML = [...groups].map(([fy, list]) => {
+    const from = `${fy}-04-01`, to = `${fy + 1}-03-31`;
+    const note = !fyStart ? '' : to < fyStart ? 'Before the planning period' : from > fyEnd ? 'After the planning period' : 'Tasks planned';
     return `
-    <tr class="hover:bg-slate-50 transition">
-      <td class="px-5 py-3 text-sm font-medium text-slate-900 num">${escapeHtml(fmtDate(h.date))}</td>
-      <td class="px-5 py-3 text-sm text-slate-600">${escapeHtml(weekday)}</td>
-      <td class="px-5 py-3 text-sm text-slate-700">${escapeHtml(h.name || '—')}</td>
-      <td class="px-5 py-3 text-right">
-        <button data-edit="${h.id}" class="inline-flex items-center gap-1 text-[11px] font-semibold text-brand bg-brand-50 hover:bg-brand-100 px-2.5 py-1 rounded-lg transition mr-1"><span class="material-symbols-outlined text-[14px]">edit</span>Edit</button>
-        <button data-del="${h.id}"  class="inline-flex items-center gap-1 text-[11px] font-semibold text-red-700 bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-lg transition"><span class="material-symbols-outlined text-[14px]">delete</span></button>
-      </td>
-    </tr>`;
+    <tr><td colspan="3" class="px-4 sm:px-5 py-2 bg-slate-50/80">
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+        <span class="text-xs font-semibold text-slate-700">FY ${fy}–${String(fy + 1).slice(2)} <span class="font-normal text-slate-500 num">· ${fmtDate(from)} – ${fmtDate(to)} · ${list.length} holiday${list.length === 1 ? '' : 's'}</span></span>
+        <span class="text-[11px] whitespace-nowrap ${note === 'Tasks planned' ? 'font-semibold text-brand-700' : 'text-slate-500'}">${note}</span>
+      </div>
+    </td></tr>
+    ${list.map(h => {
+      const past = h.date < today, sunday = holidayIsSunday(h.date), isNext = h === next;
+      const muted = past || sunday;
+      const label = h.name || fmtDate(h.date);
+      const days = daysBetweenIso(today, h.date);
+      const tags = (isNext ? tagHtml(days < 2 ? holidayWhen(days) : `Next · in ${days} days`, 'bg-brand-100 text-brand-700') : '')
+        + (sunday ? tagHtml('Sunday · already off', 'bg-slate-100 text-slate-600', 'Sundays are always off, so this entry changes nothing') : '');
+      return `
+      <tr class="hover:bg-slate-50 transition ${isNext ? 'bg-brand-50/60' : ''}">
+        <td class="pl-4 pr-2 sm:px-5 py-3 whitespace-nowrap">
+          <span class="font-medium num ${muted ? 'text-slate-500' : 'text-slate-900'}">${fmtDate(h.date)}</span>
+          <span class="block sm:inline sm:ml-1.5 text-xs ${muted ? 'text-slate-400' : 'text-slate-500'}">${weekdayOf(h.date)}</span>
+        </td>
+        <td class="px-2 sm:px-5 py-3">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            ${h.name ? `<span class="${muted ? 'text-slate-500' : 'text-slate-800 font-medium'}">${escapeHtml(h.name)}</span>` : '<span class="italic text-slate-400">Unnamed</span>'}
+            ${tags}
+          </div>
+        </td>
+        <td class="px-1 sm:px-3 py-1.5 whitespace-nowrap text-right">
+          ${iconBtn('edit', 'Edit', `data-edit="${h.id}"`, { aria: `Edit ${label}` })}
+          ${iconBtn('delete', 'Remove', `data-del="${h.id}"`, { tone: 'danger', aria: `Remove ${label}` })}
+        </td>
+      </tr>`;
+    }).join('')}`;
   }).join('');
 
   $$('#holidays-tbody [data-edit]').forEach(b => b.addEventListener('click', () => openHolidayModal(state.holidays.find(x => String(x.id) === b.dataset.edit))));
   $$('#holidays-tbody [data-del]').forEach(b => b.addEventListener('click', () => deleteHoliday(b.dataset.del)));
 }
+
+$('#holidays-hide-past').addEventListener('change', (e) => { state.holidayHidePast = e.target.checked; renderHolidayList(); });
 
 $('#holiday-add-btn').addEventListener('click', () => openHolidayModal());
 
@@ -4002,38 +4132,252 @@ function openHolidayModal(holiday) {
   modal(`${isEdit ? 'Edit' : 'New'} holiday`, `
     <form id="holiday-form" class="space-y-3">
       <label class="block">
-        <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Date</span>
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Date</span>
         <input name="date" type="date" required value="${escapeHtml(holiday?.date || '')}" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20" />
+        <span id="holiday-date-hint" class="block text-xs mt-1 min-h-[1rem]"></span>
       </label>
       <label class="block">
-        <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Name</span>
-        <input name="name" value="${escapeHtml(holiday?.name || '')}" placeholder="e.g. Christmas" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20" />
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Name</span>
+        <input name="name" value="${escapeHtml(holiday?.name || '')}" placeholder="e.g. Diwali" class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20" />
       </label>
-      <p class="text-[10px] text-slate-400 leading-relaxed">Saving will refresh the in-memory exclusion list. Existing scheduled (non-Done) rows on this date will be removed and tasks regenerate around it.</p>
+      <p class="text-xs text-slate-500 leading-relaxed">${isEdit
+        ? 'Pending tasks on the new date are removed; Done tasks are kept. Moving the date puts tasks back on the old one.'
+        : 'Pending tasks on this date are removed. Done tasks are kept.'}</p>
     </form>
   `, async () => {
-    const f = new FormData($('#holiday-form'));
-    const body = Object.fromEntries(f.entries());
+    const body = Object.fromEntries(new FormData($('#holiday-form')).entries());
     if (!body.date) { toast('Date is required', 'error'); return false; }
     try {
-      await api('/api/holidays', { method: 'POST', body: JSON.stringify(body) });
+      // Edits go by id so a changed date moves the holiday instead of adding a second one.
+      if (isEdit) await api('/api/holidays/' + holiday.id, { method: 'PUT', body: JSON.stringify(body) });
+      else        await api('/api/holidays', { method: 'POST', body: JSON.stringify(body) });
       toast(isEdit ? 'Holiday updated' : 'Holiday added', 'success');
       await refreshBootstrap();
       renderHolidays();
       return true;
     } catch (err) { toast(err.message, 'error'); return false; }
   });
+
+  // Live note under the date: its weekday, plus anything that makes the entry
+  // a no-op or has side effects.
+  const dateInput = $('#holiday-form [name="date"]');
+  const setHint = () => {
+    const d = dateInput.value;
+    const { fyStart, fyEnd } = state.holidayPlan;
+    const other = d && state.holidays.find(x => x.date === d && x.id !== holiday?.id);
+    const warn = !d ? [] : [
+      other && (isEdit ? `“${other.name || 'Another holiday'}” is already on this date.` : `Already listed as “${other.name || 'Unnamed'}” — saving renames it.`),
+      !other && holidayIsSunday(d) && 'Sundays are already off, so this changes nothing.',
+      !other && fyStart && (d < fyStart || d > fyEnd) && `Outside the planning period (${fmtDate(fyStart)} – ${fmtDate(fyEnd)}), so it doesn't affect tasks right now.`,
+      isEdit && d !== holiday.date && holiday.date < todayIso() && holiday.date >= fyStart && `Tasks will come back on ${fmtDate(holiday.date)} and show as overdue.`,
+    ].filter(Boolean);
+    $('#holiday-date-hint').innerHTML = d ? `<span class="text-slate-500">${weekdayOf(d, 'long')}</span>${warn.map(w => ` · <span class="text-amber-700">${escapeHtml(w)}</span>`).join('')}` : '';
+  };
+  dateInput.addEventListener('input', setHint);
+  setHint();
 }
 
-async function deleteHoliday(id) {
+function deleteHoliday(id) {
   const h = state.holidays.find(x => String(x.id) === String(id));
-  if (!confirm(`Remove holiday ${h ? fmtDate(h.date) + ' (' + (h.name || 'unnamed') + ')' : ''}?`)) return;
-  try {
-    await api('/api/holidays/' + id, { method: 'DELETE' });
-    toast('Holiday removed', 'success');
-    await refreshBootstrap();
-    renderHolidays();
-  } catch (err) { toast(err.message, 'error'); }
+  if (!h) return;
+  const { fyStart, fyEnd } = state.holidayPlan;
+  const pastInPlan = h.date < todayIso() && !(fyStart && h.date < fyStart);
+  const effect = holidayIsSunday(h.date) ? 'It falls on a Sunday, so tasks stay off that day anyway.'
+    : fyStart && (h.date < fyStart || h.date > fyEnd) ? 'It is outside the planning period, so no tasks change.'
+    : pastInPlan ? 'This date has already passed. Tasks will be put back on it and show as overdue for everyone with a task that day.'
+    : 'Tasks will be scheduled on this date again.';
+  confirmModal({
+    title: 'Remove holiday?',
+    body: `
+      <p class="text-sm text-slate-800"><span class="font-semibold">${escapeHtml(h.name || 'Unnamed holiday')}</span>
+        <span class="text-slate-500 num">· ${fmtDate(h.date)} · ${weekdayOf(h.date, 'long')}</span></p>
+      <p class="text-xs leading-relaxed mt-2 ${pastInPlan && !holidayIsSunday(h.date) ? 'text-amber-700' : 'text-slate-500'}">${effect}</p>`,
+    confirmLabel: 'Remove',
+    tone: 'danger',
+    onConfirm: async () => {
+      try {
+        await api('/api/holidays/' + id, { method: 'DELETE' });
+        toast('Holiday removed', 'success');
+        await refreshBootstrap();
+        renderHolidays();
+        return true;
+      } catch (err) { toast(err.message, 'error'); return false; }
+    },
+  });
+}
+
+// ─── Holiday import ───────────────────────────────────────────────────
+// Rows come from an uploaded CSV or cells pasted from Excel / Google Sheets.
+// Each row needs a date (DD/MM/YYYY, YYYY-MM-DD or "26 Jan 2026"); the first
+// other text cell is the name. Weekday and serial-number columns are ignored.
+const HOLIDAY_MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+const HOLIDAY_WEEKDAYS = new Set(['sunday','monday','tuesday','wednesday','thursday','friday','saturday','sun','mon','tue','tues','wed','thu','thur','thurs','fri','sat']);
+const HOLIDAY_IMPORT_STATUS = {
+  new:     ['New',           'text-emerald-700 bg-emerald-50'],
+  rename:  ['Rename',        'text-amber-700 bg-amber-50'],
+  same:    ['Already listed','text-slate-500 bg-slate-100'],
+  dupe:    ['Duplicate row', 'text-slate-500 bg-slate-100'],
+  invalid: ['No valid date', 'text-red-700 bg-red-50'],
+};
+
+// → 'YYYY-MM-DD' or null. Numeric dates are read day-first (DD/MM/YYYY).
+function parseHolidayDate(raw) {
+  let s = String(raw ?? '').trim().replace(/[,;.]+$/, '');
+  const lead = s.match(/^([a-z]+)\.?,?\s+(.+)$/i);              // "Monday, 26 January 2026"
+  if (lead && HOLIDAY_WEEKDAYS.has(lead[1].toLowerCase())) s = lead[2];
+  const month = (w) => { w = w.toLowerCase(); return w === 'sept' ? 9 : w.length >= 3 ? HOLIDAY_MONTHS.findIndex(n => n.startsWith(w)) + 1 : 0; };
+  let y, m, d, x;
+  if      ((x = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/)))       [, y, m, d] = x;
+  else if ((x = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})$/))) [, d, m, y] = x;
+  else if ((x = s.match(/^(\d{1,2})(?:st|nd|rd|th)?[-\s/.]*([a-z]+)\.?[-\s/.,]*(\d{4}|\d{2})$/i))) { d = x[1]; m = month(x[2]); y = x[3]; }
+  else if ((x = s.match(/^([a-z]+)\.?[-\s/.]*(\d{1,2})(?:st|nd|rd|th)?,?[-\s/.]*(\d{4})$/i)))      { m = month(x[1]); d = x[2]; y = x[3]; }
+  else return null;
+  y = +y; m = +m; d = +d;
+  if (y < 100) y += 2000;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (!m || y < 2000 || y > 2100 || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+// Tab-separated when pasted from a spreadsheet, else CSV (quotes respected).
+function splitHolidayCells(line) {
+  if (line.includes('\t')) return line.split('\t');
+  const delim = line.includes(',') ? ',' : line.includes(';') ? ';' : null;
+  if (!delim) return [line];
+  const cells = [];
+  let cur = '', quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch !== '"') cur += ch;
+      else if (line[i + 1] === '"') { cur += '"'; i++; }
+      else quoted = false;
+    } else if (ch === '"') quoted = true;
+    else if (ch === delim) { cells.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  cells.push(cur);
+  return cells;
+}
+
+// → { date, name } or null
+function parseHolidayLine(line) {
+  const cells = splitHolidayCells(line).map(c => c.trim().replace(/^"([\s\S]*)"$/, '$1').trim()).filter(Boolean);
+  const filler = (c) => HOLIDAY_WEEKDAYS.has(c.toLowerCase().replace(/\.$/, '')) || /^\d+\.?$/.test(c);
+  for (let i = 0; i < cells.length; i++) {
+    const date = parseHolidayDate(cells[i]);
+    if (date) return { date, name: cells.find((c, j) => j !== i && !filler(c)) || '' };
+  }
+  // No cell is a date on its own — typed "26/01/2026 Republic Day" or an
+  // unquoted "January 26, 2026, Republic Day". Try the first few words.
+  const words = line.trim().split(/[\s;|]+/);
+  for (let k = 1; k <= Math.min(5, words.length); k++) {
+    const date = parseHolidayDate(words.slice(0, k).join(' '));
+    if (date) return { date, name: words.slice(k).join(' ').replace(/^[-–—:,|\s]+/, '').trim() };
+  }
+  return null;
+}
+
+// → [{ line, date, name, status, was }], status ∈ HOLIDAY_IMPORT_STATUS.
+// The first row for a date wins; rows for already-listed dates only count if
+// they bring a different name.
+function readHolidayImport(text, existing) {
+  const known = new Map(existing.map(h => [h.date, h.name || '']));
+  const seen = new Set();
+  const rows = [];
+  String(text).replace(/^﻿/, '').split(/\r?\n/).forEach((raw, i) => {
+    if (!raw.trim()) return;
+    const p = parseHolidayLine(raw);
+    // Header / title rows have no digits — skip those quietly.
+    if (!p) { if (/\d/.test(raw)) rows.push({ line: i + 1, raw: raw.trim(), status: 'invalid' }); return; }
+    const was = known.get(p.date);
+    const status = seen.has(p.date) ? 'dupe'
+                 : was === undefined ? 'new'
+                 : !p.name || p.name.toLowerCase() === was.trim().toLowerCase() ? 'same' : 'rename';
+    seen.add(p.date);
+    rows.push({ line: i + 1, ...p, status, was });
+  });
+  return rows;
+}
+
+function downloadHolidayTemplate() {
+  const csv = 'Date,Name\n26/01/2026,Republic Day\n15/08/2026,Independence Day\n02/10/2026,Gandhi Jayanti\n';
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = 'holidays-template.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+$('#holiday-import-btn').addEventListener('click', () => openHolidayImportModal());
+
+function openHolidayImportModal() {
+  let rows = [];
+  modal('Import holidays', `
+    <div class="space-y-3">
+      <p class="text-xs text-slate-500 leading-relaxed">Upload a CSV, or copy the rows from Excel / Google Sheets and paste them below. One holiday per row: a <b>date</b> (DD/MM/YYYY) and a <b>name</b>. Header, weekday and serial-number columns are ignored.</p>
+      <div class="flex items-center justify-between gap-2">
+        <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg transition cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">upload_file</span>Choose CSV file
+          <input id="hi-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" class="hidden" />
+        </label>
+        <button type="button" id="hi-template" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-brand transition"><span class="material-symbols-outlined text-[16px]">download</span>Download template</button>
+      </div>
+      <textarea id="hi-text" rows="5" spellcheck="false" placeholder="26/01/2026, Republic Day&#10;15/08/2026, Independence Day" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono outline-none focus:ring-2 focus:ring-brand/20"></textarea>
+      <div id="hi-preview"></div>
+    </div>
+  `, async () => {
+    const send = rows.filter(r => r.status === 'new' || r.status === 'rename').map(r => ({ date: r.date, name: r.name }));
+    if (!send.length) { toast('Nothing new to import', 'warn'); return false; }
+    try {
+      const r = await api('/api/holidays/import', { method: 'POST', body: JSON.stringify({ holidays: send }) });
+      const removed = r.occurrencesRemoved ? ` · ${r.occurrencesRemoved} scheduled task${r.occurrencesRemoved === 1 ? '' : 's'} removed` : '';
+      toast(`Imported ${r.imported} holiday${r.imported === 1 ? '' : 's'}${removed}`, 'success');
+      await refreshBootstrap();
+      renderHolidays();
+      return true;
+    } catch (err) { toast(err.message, 'error'); return false; }
+  });
+
+  const saveBtn = $('#modal-save');
+  const preview = () => {
+    rows = readHolidayImport($('#hi-text').value, state.holidays);
+    const count = (s) => rows.filter(r => r.status === s).length;
+    const toSend = count('new') + count('rename');
+    saveBtn.textContent = toSend ? `Import ${toSend}` : 'Import';
+    saveBtn.disabled = !toSend;
+    saveBtn.classList.toggle('opacity-50', !toSend);
+    if (!rows.length) { $('#hi-preview').innerHTML = ''; return; }
+    const skipped = rows.length - toSend;
+    $('#hi-preview').innerHTML = `
+      <div class="text-[11px] text-slate-500 mb-1.5">${count('new')} new · ${count('rename')} rename${skipped ? ` · ${skipped} skipped` : ''}</div>
+      <div class="border border-slate-100 rounded-xl overflow-auto max-h-52">
+        <table class="min-w-full text-xs"><tbody class="divide-y divide-slate-100">${rows.map(r => {
+          const [label, cls] = HOLIDAY_IMPORT_STATUS[r.status];
+          const cells = r.status === 'invalid'
+            ? `<td class="px-3 py-1.5 text-slate-400 whitespace-nowrap">Line ${r.line}</td>
+               <td class="px-3 py-1.5 text-slate-500"><div class="truncate max-w-[14rem]" title="${escapeHtml(r.raw)}">${escapeHtml(r.raw)}</div></td>`
+            : `<td class="px-3 py-1.5 whitespace-nowrap num"><span class="font-medium text-slate-900">${fmtDate(r.date)}</span> <span class="text-slate-500">${weekdayOf(r.date)}</span></td>
+               <td class="px-3 py-1.5 text-slate-700">${escapeHtml(r.name || '—')}${r.status === 'rename' ? `<div class="text-[10px] text-slate-400">was: ${escapeHtml(r.was || '—')}</div>` : ''}</td>`;
+          return `<tr>${cells}<td class="px-3 py-1.5 text-right"><span class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${cls}">${label}</span></td></tr>`;
+        }).join('')}</tbody></table>
+      </div>
+      <p class="text-[10px] text-slate-400 leading-relaxed mt-2">Importing removes scheduled (not Done) tasks on these dates, same as adding them one by one. Done tasks are kept.</p>`;
+  };
+
+  $('#hi-text').addEventListener('input', preview);
+  $('#hi-template').addEventListener('click', downloadHolidayTemplate);
+  $('#hi-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const text = await file.text();
+    // .xlsx is a zip ("PK…") — not readable without a parser library.
+    if (text.startsWith('PK')) { toast('Excel files can\'t be read directly — save as CSV, or copy the rows and paste them here', 'error'); return; }
+    $('#hi-text').value = text.replace(/^﻿/, '');
+    preview();
+  });
+  preview();
 }
 
 // ─── Modal helper ─────────────────────────────────────────────────────

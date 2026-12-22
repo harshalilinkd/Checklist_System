@@ -10,11 +10,18 @@
 
 const express = require('express');
 const { query, withTx } = require('../db');
-const { generateOccurrences, FY_END, reloadHolidays, getHolidays } = require('../lib/occurrences');
+const { generateOccurrences, FY_START, FY_END, reloadHolidays, getHolidays } = require('../lib/occurrences');
 const { invalidateMaster } = require('../cache');
 const { requireAdmin } = require('../auth');
 
 const router = express.Router();
+
+function isIsoDate(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+}
 
 async function regenerateAllTasks(client) {
   // Re-issue every active task's occurrences. Upsert with DO NOTHING so we
@@ -46,17 +53,19 @@ async function regenerateAllTasks(client) {
   return total;
 }
 
+// fyStart/fyEnd = the window tasks are generated for, so the page can show
+// which holidays matter and warn when part of it has none listed.
 router.get('/', requireAdmin, async (req, res, next) => {
   try {
     const r = await query("select id, to_char(holiday_date, 'YYYY-MM-DD') as date, name, created_at from holidays order by holiday_date");
-    res.json(r.rows);
+    res.json({ holidays: r.rows, fyStart: FY_START, fyEnd: FY_END });
   } catch (e) { next(e); }
 });
 
 router.post('/', requireAdmin, async (req, res, next) => {
   try {
     const { date, name } = req.body || {};
-    if (!date) return res.status(400).json({ error: 'date is required (YYYY-MM-DD)', code: 400 });
+    if (!isIsoDate(String(date ?? ''))) return res.status(400).json({ error: 'date is required (YYYY-MM-DD)', code: 400 });
     const result = await withTx(async (client) => {
       const r = await client.query(
         `insert into holidays (holiday_date, name) values ($1, $2)
@@ -75,6 +84,77 @@ router.post('/', requireAdmin, async (req, res, next) => {
     invalidateMaster();
     res.json({ ...result.row, occurrencesRemoved: result.purged });
   } catch (e) { next(e); }
+});
+
+// Bulk add from the Holidays → Import dialog: { holidays: [{ date, name }] }.
+// Same effect as POST / per row, in one transaction. A date that's already
+// listed just gets its name updated.
+const MAX_IMPORT = 500;
+
+router.post('/import', requireAdmin, async (req, res, next) => {
+  try {
+    const list = req.body?.holidays;
+    if (!Array.isArray(list) || list.length === 0) return res.status(400).json({ error: 'holidays must be a non-empty array of { date, name }', code: 400 });
+    if (list.length > MAX_IMPORT) return res.status(400).json({ error: `At most ${MAX_IMPORT} holidays per import`, code: 400 });
+    // One entry per date (last wins) — ON CONFLICT DO UPDATE can't touch the
+    // same row twice in one statement.
+    const byDate = new Map();
+    for (const h of list) {
+      const date = String(h?.date ?? '').trim();
+      if (!isIsoDate(date)) return res.status(400).json({ error: `Invalid date "${date}" — expected YYYY-MM-DD`, code: 400 });
+      byDate.set(date, String(h.name ?? '').trim() || null);
+    }
+    const dates = [...byDate.keys()];
+    const result = await withTx(async (client) => {
+      const r = await client.query(
+        `insert into holidays (holiday_date, name)
+         select * from unnest($1::date[], $2::text[])
+         on conflict (holiday_date) do update set name = excluded.name
+         returning (xmax = 0) as inserted`,
+        [dates, [...byDate.values()]]
+      );
+      const purge = await client.query(
+        "delete from master_checklist where status != 'Done' and planned_date = any($1::date[])",
+        [dates]
+      );
+      const added = r.rows.filter(x => x.inserted).length;
+      return { added, updated: r.rowCount - added, purged: purge.rowCount };
+    });
+    await reloadHolidays(query);
+    invalidateMaster();
+    res.json({ imported: dates.length, added: result.added, updated: result.updated, occurrencesRemoved: result.purged });
+  } catch (e) { next(e); }
+});
+
+// Edit by id. Saving through POST / would upsert by date, so changing a date
+// there added a second holiday and left the old one in place. Here the old
+// date is freed (tasks come back on it) and the new one is purged.
+router.put('/:id', requireAdmin, async (req, res, next) => {
+  try {
+    const { date, name } = req.body || {};
+    if (!isIsoDate(String(date ?? ''))) return res.status(400).json({ error: 'date is required (YYYY-MM-DD)', code: 400 });
+    const result = await withTx(async (client) => {
+      const old = await client.query("select to_char(holiday_date, 'YYYY-MM-DD') as date from holidays where id = $1 for update", [req.params.id]);
+      if (old.rowCount === 0) return null;
+      const r = await client.query(
+        `update holidays set holiday_date = $1, name = $2 where id = $3
+         returning id, to_char(holiday_date, 'YYYY-MM-DD') as date, name`,
+        [date, String(name ?? '').trim() || null, req.params.id]
+      );
+      const purge = await client.query("delete from master_checklist where status != 'Done' and planned_date = $1", [date]);
+      return { row: r.rows[0], oldDate: old.rows[0].date, purged: purge.rowCount };
+    });
+    if (!result) return res.status(404).json({ error: 'Holiday not found', code: 404 });
+    await reloadHolidays(query);
+    // Date moved → backfill the freed date (reload first so it's allowed again).
+    const restored = result.oldDate === result.row.date ? 0 : await withTx(async (client) => regenerateAllTasks(client));
+    invalidateMaster();
+    res.json({ ...result.row, occurrencesRemoved: result.purged, occurrencesRestored: restored });
+  } catch (e) {
+    if (e.code === '23505') return res.status(409).json({ error: 'Another holiday is already on that date', code: 409 });
+    if (e.code === '22P02') return res.status(404).json({ error: 'Holiday not found', code: 404 });
+    next(e);
+  }
 });
 
 router.delete('/:id', requireAdmin, async (req, res, next) => {

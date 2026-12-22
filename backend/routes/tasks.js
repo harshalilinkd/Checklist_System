@@ -61,9 +61,10 @@ router.post('/', requireAdmin, async (req, res, next) => {
         [task_id, task_name, doer_email, frequency, start_date, end_date, assigned_by, finalStatus]
       );
       const task = r.rows[0];
-      // Don't schedule work for a deactivated doer (left the company).
+      // Don't schedule work for a deactivated doer (left the company) or an
+      // Inactive task — same rule as the weekly extend job.
       const active = await client.query("select 1 from doers where email = $1 and status = 'Active'", [doer_email]);
-      const occurrences = active.rowCount ? generateOccurrences(task) : [];
+      const occurrences = active.rowCount && task.status === 'Active' ? generateOccurrences(task) : [];
       const inserted = await upsertOccurrences(client, occurrences);
       return { task, occurrencesGenerated: occurrences.length, inserted };
     });
@@ -112,10 +113,11 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
         [task_id]
       );
 
-      // Regenerate only if the (possibly reassigned) doer is Active — a
-      // deactivated doer should never get fresh occurrences.
+      // Regenerate only if the (possibly reassigned) doer is Active and the
+      // task itself is Active — setting a task Inactive pauses it (its
+      // pending dates were just removed above; Done rows stay).
       const active = await client.query("select 1 from doers where email = $1 and status = 'Active'", [task.doer_email]);
-      const occurrences = active.rowCount ? generateOccurrences(task) : [];
+      const occurrences = active.rowCount && task.status === 'Active' ? generateOccurrences(task) : [];
       const inserted = await upsertOccurrences(client, occurrences);
       return { task, occurrencesGenerated: occurrences.length, removed: removed.rowCount, inserted };
     });

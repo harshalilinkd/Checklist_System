@@ -35,7 +35,9 @@ async function upsertAuthUser({ email, password, name, role }) {
   const c = client();
   if (!c) return { skipped: true, reason: 'SUPABASE_SERVICE_KEY not configured' };
   const existing = await findUserByEmail(email);
-  const meta = { name, role: (role || 'user').toLowerCase() };
+  // No role given → keep an existing user's role (the edit form omits it when
+  // it couldn't load the current one) instead of silently demoting to 'user'.
+  const meta = role || !existing ? { name, role: (role || 'user').toLowerCase() } : { name };
   if (!existing) {
     if (!password) throw new Error('Password required when creating a new auth user');
     const { data, error } = await c.auth.admin.createUser({
