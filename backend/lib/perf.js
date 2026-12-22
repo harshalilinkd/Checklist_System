@@ -31,4 +31,20 @@ function pct(n, d) {
   return Math.min(99, Math.max(1, Math.round((n / d) * 100)));
 }
 
-module.exports = { classify, daysLate, pct };
+// The period a report compares against: the previous calendar month when
+// [from, to] is exactly one calendar month (Dec → Nov), otherwise the same
+// number of days immediately before `from`. Dates are ISO strings; math is on
+// UTC midnights so it's timezone-independent.
+function previousPeriod(from, to) {
+  const DAY = 86400000;
+  const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const f = Date.parse(from), t = Date.parse(to);
+  const fd = new Date(f), td = new Date(t);
+  const isWholeMonth = fd.getUTCDate() === 1 && new Date(t + DAY).getUTCDate() === 1
+    && fd.getUTCFullYear() === td.getUTCFullYear() && fd.getUTCMonth() === td.getUTCMonth();
+  if (isWholeMonth) return { from: iso(Date.UTC(fd.getUTCFullYear(), fd.getUTCMonth() - 1, 1)), to: iso(f - DAY) };
+  const days = Math.round((t - f) / DAY) + 1;
+  return { from: iso(f - days * DAY), to: iso(f - DAY) };
+}
+
+module.exports = { classify, daysLate, pct, previousPeriod };

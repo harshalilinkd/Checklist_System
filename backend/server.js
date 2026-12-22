@@ -62,8 +62,12 @@ app.use((req, res, next) => {
   next();
 });
 
+// `version` identifies the deployment (Vercel system env vars; null locally).
+// The frontend compares it with the version it loaded with and offers a
+// reload when a new deploy goes live while a tab is open.
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true, ts: new Date().toISOString() });
+  res.json({ ok: true, ts: new Date().toISOString(),
+             version: process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || null });
 });
 
 app.get('/api/me', requireAuth, (req, res) => res.json(req.user));

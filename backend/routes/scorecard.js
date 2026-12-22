@@ -12,7 +12,7 @@
 
 const express = require('express');
 const { query } = require('../db');
-const { classify, daysLate, pct } = require('../lib/perf');
+const { classify, daysLate, pct, previousPeriod } = require('../lib/perf');
 const { todayIsoInAppTz } = require('../lib/mark-done');
 
 const router = express.Router();
@@ -22,6 +22,9 @@ const router = express.Router();
 const toIso = (d) => d.toISOString().slice(0, 10);
 const utc = (y, m, day) => new Date(Date.UTC(y, m, day));
 const DAY_MS = 86400000;
+// A best streak of this many all-on-time working days earns full Consistency
+// marks (≈ one working month).
+const STREAK_FULL_DAYS = 20;
 
 function emptyCounts() {
   return { total: 0, onTime: 0, late: 0, overdue: 0, openToday: 0, notDue: 0, lateDays: 0 };
@@ -64,11 +67,10 @@ router.get('/:email', async (req, res, next) => {
     const toD = new Date(to);
     const periodDays = Math.round((toD - fromD) / DAY_MS) + 1;
 
-    // Previous period (same length, immediately before the selected period)
-    const prevToD = new Date(fromD.getTime() - DAY_MS);
-    const prevFromD = new Date(prevToD.getTime() - (periodDays - 1) * DAY_MS);
-    const prevFrom = toIso(prevFromD);
-    const prevTo = toIso(prevToD);
+    // Previous period: previous calendar month for a whole-month period,
+    // otherwise the same number of days immediately before (shared with the
+    // Dashboard so both pages compare against the same window).
+    const { from: prevFrom, to: prevTo } = previousPeriod(from, to);
 
     // 6-month trend window — last 6 calendar months ending at the period's `to`
     const sixMonthFrom = toIso(utc(toD.getUTCFullYear(), toD.getUTCMonth() - 5, 1));
@@ -103,24 +105,29 @@ router.get('/:email', async (req, res, next) => {
     const kpis = computeKpis(periodRows, today);
     const prevKpis = computeKpis(prevRows, today);
 
-    // Streak — consecutive on-time completions in planned-date order. A late
-    // completion or an overdue (missed) task breaks it; today's still-open and
-    // future tasks are skipped (they can't have failed yet).
-    const streakBuckets = periodRows
-      .map(r => ({ r, bucket: classify(r, today) }))
-      .filter(x => x.bucket === 'onTime' || x.bucket === 'late' || x.bucket === 'overdue')
-      .sort((a, b) => a.r.planned_date.localeCompare(b.r.planned_date) || String(a.r.task_id).localeCompare(String(b.r.task_id)));
-    let bestStreak = 0, runningStreak = 0;
-    for (const { bucket } of streakBuckets) {
-      if (bucket === 'onTime') {
-        runningStreak++;
-        if (runningStreak > bestStreak) bestStreak = runningStreak;
-      } else {
-        runningStreak = 0;
-      }
+    // Streak — consecutive WORKING DAYS on which every task due that day was
+    // done on time. A day with any late or overdue task breaks the run. Days
+    // with nothing due (Sundays, holidays, future dates) are skipped without
+    // breaking it; today counts only once all of today's tasks are done.
+    const days = new Map();   // planned_date → { clean, open }
+    for (const r of periodRows) {
+      const bucket = classify(r, today);
+      if (bucket === 'notDue') continue;
+      const d = days.get(r.planned_date) || { clean: true, open: false };
+      if (bucket === 'late' || bucket === 'overdue') d.clean = false;
+      if (bucket === 'openToday') d.open = true;
+      days.set(r.planned_date, d);
     }
-    kpis.bestStreak = bestStreak;
-    kpis.currentStreak = runningStreak;
+    let bestStreak = 0, runningStreak = 0;
+    for (const date of [...days.keys()].sort()) {
+      const d = days.get(date);
+      if (!d.clean) { runningStreak = 0; continue; }
+      if (d.open) continue;   // today, still in progress — neither counts nor breaks
+      runningStreak++;
+      if (runningStreak > bestStreak) bestStreak = runningStreak;
+    }
+    kpis.bestStreak = bestStreak;        // days
+    kpis.currentStreak = runningStreak;  // days, ending at the latest due day
 
     // 6-month trend
     const trend6Months = [];
@@ -206,12 +213,12 @@ router.get('/:email', async (req, res, next) => {
     // Reliability score: composite 0–100. Weighted blend:
     //   50% on-time%     (done on time ÷ done)
     //   30% completion%  (done ÷ due — future tasks excluded)
-    //   20% streak       (consistency, capped at a 30-task streak = 100)
+    //   20% consistency  (best streak of all-on-time working days; 20 days = full)
     // Each part is rounded on its own and the score is their sum, so the three
     // bars shown in the UI always add up to the score exactly.
     const exactOnTime = kpis.done ? (kpis.onTime / kpis.done) * 100 : 0;
     const exactCompletion = kpis.due ? (kpis.done / kpis.due) * 100 : 0;
-    const streakScore = Math.min(100, (kpis.bestStreak / 30) * 100);
+    const streakScore = Math.min(100, (kpis.bestStreak / STREAK_FULL_DAYS) * 100);
     kpis.reliabilityParts = {
       onTime:      Math.round(0.5 * exactOnTime),
       throughput:  Math.round(0.3 * exactCompletion),
@@ -221,7 +228,7 @@ router.get('/:email', async (req, res, next) => {
 
     res.json({
       doer,
-      period:        { from, to, today, label: `${from} → ${to}`, days: periodDays },
+      period:        { from, to, today, label: `${from} → ${to}`, days: periodDays, streakFullDays: STREAK_FULL_DAYS },
       kpis,
       previousMonth: { ...prevKpis, period: { from: prevFrom, to: prevTo } },
       trend6Months,

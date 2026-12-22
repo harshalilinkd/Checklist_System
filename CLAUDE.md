@@ -112,6 +112,8 @@ This is why the date range matters: anything outside the window won't be in `sta
 
 **The Dashboard does NOT compute from `state.master`.** It used to, which made On-Time % read 100% for doers whose late work was older than 10 days. Its KPIs, department bars, donut and "Late & overdue by doer" list now come from `GET /api/dashboard/summary?from=&to=` (admin-only, per-doer counts aggregated in SQL over master + archive, so any period is exact). The period defaults to the **current calendar month** (`state.filters.dashFrom/dashTo = ''` means default) — the same default as the Scorecard. Doer/Department filters are applied client-side to the per-doer summary rows; a period change refetches. `switchView('dashboard')` (also used by Sync) always refetches.
 
+The summary also returns `previous: { from, to, doers }` for the comparison window from `lib/perf.js previousPeriod()` (previous calendar month for a whole-month period, else the same number of days before) — the Scorecard's `previousMonth` uses the same rule. Dashboard UI rules: no "LIVE"/"real-time" claims — the header shows **"Data as of <load time>"**; On-Time % and Completion % are coloured against `TARGET_PCT` (90, a single frontend constant — green ≥ target, amber within 15 pts, red below); status dots only on tiles that carry a judgement; departments sort **lowest on-time % first** (top 5 + "Show all"), "Late & overdue by doer" sits above the fold; no nested scroll boxes (rows with negative margins inside `overflow-*` produced a stray horizontal scrollbar).
+
 ### Caching
 
 LRU caches in [backend/cache.js](backend/cache.js):
@@ -135,7 +137,7 @@ Admin-only per-doer performance report at `GET /api/scorecard/:email?from=&to=`.
   kpis: { total, due, notDue, done, onTime, late, overdue, openToday,
           delayed /* = late + overdue */, onTimePct, completionPct, avgDelayDays,
           bestStreak, currentStreak, reliability, reliabilityParts: { onTime, throughput, consistency } },
-  previousMonth: { ...kpis, period },   // same-length window immediately before
+  previousMonth: { ...kpis, period },   // lib/perf.js previousPeriod(): previous calendar month, or same length before
   trend6Months: [ { month, label, onTimePct, onTime, late, done, total } × 6 ],
   dailyBreakdown: [ { date, total, done, onTime, late, overdue, openToday, notDue, delayed,
                       avgDelayDays, lastActualDate } × N days ],
@@ -146,7 +148,7 @@ Admin-only per-doer performance report at `GET /api/scorecard/:email?from=&to=`.
 }
 ```
 
-All buckets come from `lib/perf.js` (see *Performance vocabulary*). Streaks count **tasks** (not days) in planned-date order; a late completion **or an overdue task** breaks the streak, today's open and future tasks are skipped. Month math uses UTC-midnight dates so it's identical on an IST dev box and on Vercel (UTC).
+All buckets come from `lib/perf.js` (see *Performance vocabulary*). Streaks count **working days** on which every task due that day was done on time (`STREAK_FULL_DAYS = 20` in `routes/scorecard.js` = full Consistency marks); a day with any late **or overdue** task breaks the streak, days with nothing due (Sundays, holidays, future) are skipped, and today counts only once all of today's tasks are done. (It used to count tasks with a 30-task cap — a doer with 5 daily tasks maxed it in ~6 days, so nearly everyone got 20/20.) Tile arrows (▲▼ vs previous period) are shown **only on rates** (on-time %, avg delay) — raw counts aren't comparable while the current period is still running. Month math uses UTC-midnight dates so it's identical on an IST dev box and on Vercel (UTC).
 
 **Reliability Score (composite 0–100)** — computed backend-side in `routes/scorecard.js`, a weighted blend of three components. Each has a max contribution to the final 100-point score:
 
@@ -154,14 +156,14 @@ All buckets come from `lib/perf.js` (see *Performance vocabulary*). Streaks coun
 |---|---|---|---|
 | **On-time** | up to **50** | % of *completed* tasks finished on or before planned | `0.5 × onTime ÷ done` |
 | **Throughput** | up to **30** | % of *due* tasks actually completed (done ÷ due — future tasks excluded) | `0.3 × done ÷ due` |
-| **Consistency** | up to **20** | best on-time streak in the period (30 tasks in a row = max) | `0.2 × min(100, bestStreak/30 × 100)` |
+| **Consistency** | up to **20** | best streak of working days with every task on time (20 days = max) | `0.2 × min(100, bestStreak/20 × 100)` |
 
 Each part is rounded on its own (`kpis.reliabilityParts`) and `reliability` is their **sum**, so the three bars the UI shows always add up to the score exactly. Each bar has a tooltip with the raw counts behind it.
 
 **Worked example** (score 72 = 35 + 22 + 15):
 - On-time **35/50** → ~70% of completed tasks were on time
 - Throughput **22/30** → ~73% of due tasks got done
-- Consistency **15/20** → a best streak of ~23 tasks in a row on time
+- Consistency **15/20** → a best streak of 15 working days with every task on time
 - Total **72/100 → "Strong"**
 
 **Why these three?** Each catches a different failure mode that a single metric would hide:
@@ -191,6 +193,10 @@ The grade pill in the doer header has a native tooltip showing the scale on hove
 - Leaderboard rows (Dashboard) — clickable, jump to that doer's scorecard
 - "View Scorecard →" pill (appears in Dashboard filter footer when a doer is selected)
 - "Open Dashboard →" pill (appears in Scorecard preset row when a doer is selected)
+
+**One period control.** The Scorecard period is set only in the top filter bar (Month select with ‹ › arrows, From/To, Quick presets); the heatmap just shows it. `shiftScorecardPeriod()` steps a whole calendar month to the whole adjacent month (the old `setMonth()` version turned Dec 1–31 into Nov 1 – Dec 1). Trend and weekday bars use a true 0–100% scale with a dashed `TARGET_PCT` line and the same target colour bands as the Dashboard.
+
+**Stale tabs.** `/api/health` returns `version` (`VERCEL_GIT_COMMIT_SHA` / `VERCEL_DEPLOYMENT_ID`, null locally). `checkAppVersion()` records it at page load and re-checks every 10 min and on tab focus; a change shows the "new version available — Reload" banner. Without this, tabs left open keep running pre-deploy code against the new API.
 
 **Heatmap click-through:** clicking a day cell in the Scorecard heatmap fetches that day's rows from `GET /api/master/range?email=&from=day&to=day` (since old days are outside the bootstrap window), merges them into `state.master` deduped by `occurrence_key`, then sets master filters (mDoer + mFrom=mTo=day) and switches to Master Checklist.
 
