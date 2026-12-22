@@ -1667,25 +1667,27 @@ function delayLevel(pct, hasData) {
 // (+ change arrow) · exactly two label/number rows · footer pinned to the
 // bottom. `level` colours the value + status dot (omit for neutral tiles);
 // only drillable tiles get hover / pointer styling.
-function kpiTile({ label, value, suffix = '', icon, iconBg, iconColor, level = null, levelTip = '', delta = '', rows = [], footer = '', drillStatus }) {
+function kpiTile({ label, value, suffix = '', count = '', icon, iconBg, iconColor, level = null, levelTip = '', delta = '', rows = [], footer = '', drillStatus }) {
   const clickable = drillStatus ? `data-drill-status="${escapeHtml(drillStatus)}" role="button" tabindex="0" title="Open these tasks in Master Checklist"` : '';
   const interactive = drillStatus ? 'cursor-pointer hover:shadow-lift hover:border-brand-200' : '';
   const st = level ? LEVEL_STYLE[level] : null;
   return `
     <div ${clickable} class="kpi-tile h-full flex flex-col bg-white border border-slate-200/70 rounded-xl p-3 md:p-4 shadow-card transition ${interactive}">
-      <div class="flex items-center gap-2">
-        <div class="h-7 w-7 rounded-lg ${iconBg} grid place-items-center shrink-0">
-          <span class="material-symbols-outlined text-[15px] ${iconColor}">${icon}</span>
+      <div class="flex items-center gap-1.5 md:gap-2">
+        <div class="h-6 w-6 md:h-7 md:w-7 rounded-lg ${iconBg} grid place-items-center shrink-0">
+          <span class="material-symbols-outlined text-[14px] md:text-[15px] ${iconColor}">${icon}</span>
         </div>
-        <p class="flex-1 min-w-0 text-[11px] font-semibold uppercase tracking-wider text-slate-600 truncate">${label}</p>
+        <p class="flex-1 min-w-0 text-[10.5px] md:text-[11px] font-semibold uppercase tracking-wide md:tracking-wider text-slate-600 truncate">${label}</p>
         ${st ? `<span class="h-2.5 w-2.5 rounded-full ${st.dot} shrink-0" title="${escapeHtml(levelTip)}"></span>` : ''}
       </div>
-      <div class="mt-3 flex items-baseline gap-1.5 min-h-[32px]">
+      <div class="mt-3 flex flex-wrap items-baseline gap-x-1.5 gap-y-1 min-h-[32px]">
         <span class="text-[22px] md:text-[28px] font-bold num ${st ? st.text : 'text-slate-900'} leading-none tracking-tight">${value}</span>
         ${suffix ? `<span class="text-sm font-semibold text-slate-500">${suffix}</span>` : ''}
+        ${count ? `<span class="text-[13px] md:text-sm font-semibold text-slate-700 num whitespace-nowrap">· ${count}</span>` : ''}
         ${delta}
       </div>
-      <dl class="mt-2 md:mt-3 space-y-0.5 md:space-y-1 text-[11.5px] md:text-[13px]">
+      <div class="flex-1 md:flex-none min-h-[8px] md:min-h-[12px]"></div>
+      <dl class="space-y-0.5 md:space-y-1 text-[11.5px] md:text-[13px]">
         ${rows.map(([k, v, cls = 'text-slate-900', drill = '']) => drill ? `
           <div data-drill-status="${escapeHtml(drill)}" role="button" tabindex="0" title="Open these tasks in Master Checklist"
                class="group/row flex items-baseline justify-between gap-2 -mx-2 px-2 py-0.5 rounded-md cursor-pointer hover:bg-brand-50">
@@ -1697,7 +1699,7 @@ function kpiTile({ label, value, suffix = '', icon, iconBg, iconColor, level = n
             <dd class="font-semibold num ${cls} whitespace-nowrap">${v}</dd>
           </div>`).join('')}
       </dl>
-      ${footer ? `<p class="mt-auto pt-2 md:pt-3 text-[10.5px] md:text-[11px] text-slate-500 leading-snug"><span class="block line-clamp-2 border-t border-slate-100 pt-2">${footer}</span></p>` : ''}
+      ${footer ? `<p class="mt-auto pt-2 md:pt-3 text-[10.5px] md:text-[11px] text-slate-500 leading-snug"><span class="block line-clamp-2 min-h-[calc(2.75em+9px)] md:min-h-0 border-t border-slate-100 pt-2">${footer}</span></p>` : ''}
     </div>
   `;
 }
@@ -1791,8 +1793,9 @@ function renderDashboard() {
               delta: dashDelta(k.onTimePct, p.onTimePct, p.due > 0, '%'),
               rows: [['Done on time', n(k.onTime), 'text-emerald-700'], ['Tasks due', n(k.due)], ['Target', `${TARGET_PCT}%`]],
               footer: 'Done on or before the planned date' }),
-    kpiTile({ label: 'Delayed',    value: n(k.delayedPct), suffix: '%', icon: 'schedule', iconBg: 'bg-red-50', iconColor: 'text-red-700',
-              level: delayLevel(k.delayedPct, k.due > 0), levelTip: `${k.delayedPct}% of tasks delayed`,
+    kpiTile({ label: 'Delayed tasks', value: n(k.delayedPct), suffix: '%', count: `${n(k.delayed)} task${k.delayed === 1 ? '' : 's'}`,
+              icon: 'schedule', iconBg: 'bg-red-50', iconColor: 'text-red-700',
+              level: delayLevel(k.delayedPct, k.due > 0), levelTip: `${n(k.delayed)} of ${n(k.due)} tasks delayed (${k.delayedPct}%)`,
               delta: dashDelta(k.delayedPct, p.delayedPct, p.due > 0, '%', true),
               rows: [['Done late', `${n(k.late)} · ${k.latePct}%`, 'text-amber-700'],
                      ['Not done', `${n(k.overdue)} · ${k.notDonePct}%`, 'text-red-700'],
@@ -3227,8 +3230,9 @@ function renderScorecardBody() {
           delta: p.due ? deltaPill(k.onTimePct, p.onTimePct, '%') : '',
           rows: [['Done on time', fmtNum(k.onTime), 'text-emerald-700'], ['Tasks due', fmtNum(k.due)], ['Total done', `${fmtNum(k.done)} · ${k.completionPct}%`]],
           footer: `Target ${TARGET_PCT}% · ${fmtNum(k.notDue)} scheduled later` })}
-      ${kpiTile({ label: 'Delayed', value: fmtNum(k.delayedPct), suffix: '%', icon: 'schedule', iconBg: 'bg-red-50', iconColor: 'text-red-700',
-          level: delayLevel(k.delayedPct, k.due > 0), levelTip: `${k.delayedPct}% of tasks delayed`,
+      ${kpiTile({ label: 'Delayed tasks', value: fmtNum(k.delayedPct), suffix: '%', count: `${fmtNum(k.delayed)} task${k.delayed === 1 ? '' : 's'}`,
+          icon: 'schedule', iconBg: 'bg-red-50', iconColor: 'text-red-700',
+          level: delayLevel(k.delayedPct, k.due > 0), levelTip: `${fmtNum(k.delayed)} of ${fmtNum(k.due)} tasks delayed (${k.delayedPct}%)`,
           delta: p.due ? deltaPill(k.delayedPct, p.delayedPct, '%', true) : '',
           rows: [['Done late', `${fmtNum(k.late)} · ${pctOf(k.late, k.due)}%`, 'text-amber-700'],
                  ['Not done', `${fmtNum(k.overdue)} · ${pctOf(k.overdue, k.due)}%`, 'text-red-700'],
