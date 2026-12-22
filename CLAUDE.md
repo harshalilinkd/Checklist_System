@@ -46,8 +46,11 @@ node scripts/test-admin.js                                      # exercise /api/
 node scripts/update-user.js <email> <password> <name> <role>    # update an existing Auth user (password reset, role change)
 node scripts/verify.js                                          # row counts + sample queries on the live DB
 node scripts/probe-region.js                                    # discover which AWS region a Supabase project lives in (pooler hostname probe)
-node scripts/regen-master-from-tasks.js [--dry]                 # truncate master_checklist + regenerate every row from tasks.start_date..end_date (FY-clamped)
+node scripts/regen-master-from-tasks.js [--dry]                 # regenerate all PENDING rows from tasks.start_date..end_date (FY-clamped); Done rows are never touched, aborts if they change
 node scripts/export-master-csv.js                               # snapshot current master_checklist back to data/master_checklist.csv (DD/MM/YYYY)
+node scripts/mark-on-time.js <email> <YYYY-MM-DD>... [--apply]  # admin correction: set a doer's pending/late rows on those dates to Done on time (preview unless --apply)
+node scripts/test-done-permanence.js                            # rollback-only DB test: Done is permanent across mark-done retries, day transitions, rebuilds, DB trigger
+node scripts/test-frontend-done.js                              # sandbox test of the real index.html session / mark-done / offline-queue code
 ```
 
 No formal test runner; the `test-*` and `smoke-test` scripts are ad-hoc Node scripts.
@@ -77,7 +80,14 @@ case
 end
 ```
 
-`TODAY` is `(now() at time zone 'Asia/Kolkata')::date` — see [backend/db.js](backend/db.js) `TODAY_SQL`. **All date math is in IST**, not server UTC. When adding new routes that filter by "today", reuse `TODAY_SQL`.
+`TODAY` is `(now() at time zone 'Asia/Kolkata')::date` — see [backend/db.js](backend/db.js) `TODAY_SQL`. **All date math is in IST**, not server UTC. When adding new routes that filter by "today", reuse `TODAY_SQL`. Frontend `todayIso()` / `addDaysIso()` are IST too — never use `toISOString().slice(0,10)` for "today" (it's the UTC date until 05:30 IST).
+
+### Completion is permanent
+
+- **DB trigger `trg_master_protect_done`** (in `001_schema.sql`) refuses any UPDATE that takes a Done row back to a non-Done status or nulls its `actual_date` — from any writer. Admin corrections to `actual_date` are allowed; archiving/deleting rows is unaffected.
+- **`POST /api/master/:key/done` is idempotent** ([backend/lib/mark-done.js](backend/lib/mark-done.js)): it only updates rows that aren't Done yet, so a retry/replay can never move an existing `actual_date`. Optional `actual_date` body field: never in the future; non-admins at most 3 days back.
+- **Frontend `api()` resolves a fresh token on every call** (`getSession()`, plus one `refreshSession()` + retry on 401). The original "marked Done, shows Delayed next day" bug was `api()` reusing the 1-hour login-time token → 401 → `logout()` → click reverted.
+- **Failed clicks are queued** in `localStorage` (`pendingDone`, `{key, date}`) and replayed on login / Sync / reconnect / tab focus **with the click date**, so an on-time click stays on time.
 
 ### Recurrence expansion
 

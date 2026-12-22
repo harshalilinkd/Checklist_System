@@ -1,6 +1,7 @@
 const express = require('express');
 const { query, withTx, TODAY_SQL, APP_TZ } = require('../db');
 const { COMPUTED_STATUS_SQL } = require('../lib/status');
+const { resolveActualDate, markOccurrenceDone, todayIsoInAppTz } = require('../lib/mark-done');
 const { invalidateMaster } = require('../cache');
 const { requireAdmin } = require('../auth');
 
@@ -84,10 +85,14 @@ router.get('/range', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// Idempotent: re-marking a Done row returns it unchanged (alreadyDone: true)
+// and never moves its actual_date. An optional actual_date lets the frontend
+// replay a click that couldn't be saved at the time with the day it happened.
 router.post('/:occurrenceKey/done', async (req, res, next) => {
   try {
     const occurrenceKey = req.params.occurrenceKey;
-    const actualDate = req.body?.actual_date || null;
+    const resolved = resolveActualDate(req.body?.actual_date, todayIsoInAppTz(), req.user.isAdmin);
+    if (!resolved.ok) return res.status(400).json({ error: resolved.error, code: 400 });
 
     // Non-admins can only mark their own rows done.
     const ownerCheck = await query(
@@ -101,16 +106,9 @@ router.post('/:occurrenceKey/done', async (req, res, next) => {
       return res.status(403).json({ error: 'Not your task', code: 403 });
     }
 
-    const r = await query(
-      `update master_checklist
-          set status = 'Done',
-              actual_date = coalesce($2::date, ((now() at time zone 'Asia/Kolkata')::date))
-        where occurrence_key = $1
-        returning occurrence_key, status, actual_date`,
-      [occurrenceKey, actualDate]
-    );
-    invalidateMaster();
-    res.json(r.rows[0]);
+    const { row, alreadyDone } = await markOccurrenceDone(query, occurrenceKey, resolved.date);
+    if (!alreadyDone) invalidateMaster();
+    res.json({ ...row, alreadyDone });
   } catch (e) { next(e); }
 });
 

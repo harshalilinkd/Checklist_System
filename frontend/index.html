@@ -741,8 +741,12 @@ const fmtDate = (iso) => {
   const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
 };
-const todayIso = () => new Date().toISOString().slice(0, 10);
-const addDaysIso = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+// "Today" is the IST calendar date — the same day the backend's TODAY_SQL
+// uses. toISOString() would give the UTC date, which is still yesterday
+// between 00:00 and 05:30 IST. (IST has no DST, so ±n×24h is exact.)
+const istIso = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+const todayIso = () => istIso();
+const addDaysIso = (n) => istIso(new Date(Date.now() + n * 86400000));
 // Current calendar month bounds (local time) — used as Scorecard default.
 // Must format from local-time components, not toISOString() (which is UTC
 // and shifts IST midnight back to the previous day).
@@ -812,6 +816,20 @@ function toast(msg, kind = 'info') {
   setTimeout(() => { el.style.transition = 'opacity 0.3s, transform 0.3s'; el.style.opacity = 0; el.style.transform = 'translateX(20px)'; setTimeout(() => el.remove(), 300); }, 3000);
 }
 
+// A toast that does NOT auto-dismiss — used for failures that must not be
+// missed (e.g. a mark-done that couldn't save because the session dropped).
+// Returns the element; caller can remove it once the issue is resolved.
+function stickyToast(msg, kind = 'error') {
+  const colors = { info: 'bg-slate-900 text-white', success: 'bg-emerald-600 text-white', error: 'bg-red-600 text-white', warn: 'bg-amber-500 text-white' };
+  const icon = { info: 'info', success: 'check_circle', error: 'error', warn: 'warning' }[kind] || 'info';
+  const el = document.createElement('div');
+  el.className = `toast-in pointer-events-auto flex items-start gap-2.5 ${colors[kind] || colors.error} px-4 py-2.5 rounded-xl shadow-lift text-sm font-medium max-w-sm`;
+  el.innerHTML = `<span class="material-symbols-outlined text-[18px] mt-0.5 shrink-0">${icon}</span><span class="flex-1 leading-snug">${escapeHtml(msg)}</span><button class="material-symbols-outlined text-[18px] opacity-80 hover:opacity-100 shrink-0" title="Dismiss">close</button>`;
+  el.querySelector('button').addEventListener('click', () => el.remove());
+  $('#toast-container').appendChild(el);
+  return el;
+}
+
 // ─── API ──────────────────────────────────────────────────────────────
 async function api(path, opts = {}) {
   // Friendly label based on path
@@ -824,29 +842,41 @@ async function api(path, opts = {}) {
               :                                'Loading…';
   showTopLoader(label);
   try {
-    // Recover a stale session from Supabase's own store before failing —
-    // covers the case where state.session got cleared but a valid token
-    // is still cached (eg. after a silent refresh).
-    let session = state.session;
-    if (!session?.access_token) {
-      try {
-        const { data } = await supabase.auth.getSession();
-        if (data?.session) { state.session = data.session; session = data.session; }
-      } catch {}
-    }
-    if (!session?.access_token) {
+    // Always resolve a *fresh* token: getSession() refreshes an access token
+    // that's at/near expiry using the long-lived refresh token. Fall back to
+    // the cached token only if that lookup throws.
+    let token = null;
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (data?.session?.access_token) { state.session = data.session; token = data.session.access_token; }
+    } catch {}
+    if (!token) token = state.session?.access_token || null;
+    if (!token) {
       logout();
-      throw new Error('Session expired — please sign in again');
+      throw Object.assign(new Error('Session expired — please sign in again'), { status: 401 });
     }
-    const headers = {
-      'Content-Type': 'application/json',
-      ...(opts.headers || {}),
-      Authorization: 'Bearer ' + session.access_token,
-    };
-    const res = await fetch(API_BASE + path, { ...opts, headers });
-    if (res.status === 401) { logout(); throw new Error('Session expired'); }
+
+    const send = (tok) => fetch(API_BASE + path, {
+      ...opts,
+      headers: { 'Content-Type': 'application/json', ...(opts.headers || {}), Authorization: 'Bearer ' + tok },
+    });
+
+    let res = await send(token);
+    // Access token expired mid-session → force ONE refresh + retry before
+    // giving up. This is the core fix for "marked done but it didn't save":
+    // the write now succeeds on the retry instead of being dropped at logout.
+    if (res.status === 401) {
+      let newTok = null;
+      try {
+        const { data } = await supabase.auth.refreshSession();
+        if (data?.session?.access_token) { state.session = data.session; newTok = data.session.access_token; }
+      } catch {}
+      if (newTok) res = await send(newTok);
+      if (res.status === 401) { logout(); throw Object.assign(new Error('Session expired — please sign in again'), { status: 401 }); }
+    }
+
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error || res.statusText);
+    if (!res.ok) throw Object.assign(new Error(body.error || res.statusText), { status: res.status });
     return body;
   } finally {
     hideTopLoader();
@@ -932,6 +962,8 @@ async function afterLogin() {
     if (state.user.isAdmin) state.filters.mStatus = 'Today';
     switchView(state.user.isAdmin ? 'dashboard' : 'master');
     toast(`Welcome back, ${(state.user.email || '').split('@')[0]}`, 'success');
+    // Replay any completions that couldn't save in a previous (expired) session.
+    flushPendingDone().then(saved => { if (saved) refreshBootstrap().then(() => switchView(state.activeView)).catch(() => {}); }).catch(() => {});
   } catch (err) {
     // Access denied — typically the user signed in with a Google account that
     // isn't in the doers table. Sign them out and surface a clear message.
@@ -958,8 +990,13 @@ function stripUrlHash() {
   }
 }
 
-// Clean on auth state changes (login via OAuth/One Tap arrives async).
-supabase.auth.onAuthStateChange(() => stripUrlHash());
+// Clean on auth state changes (login via OAuth/One Tap arrives async), and
+// keep state.session in step with Supabase's background token refreshes so
+// nothing ever holds on to the (1-hour) login-time access token.
+supabase.auth.onAuthStateChange((event, session) => {
+  stripUrlHash();
+  if (session) state.session = session;
+});
 
 // Restore session on reload — or, if no session, show Google One Tap prompt
 (async () => {
@@ -2093,20 +2130,94 @@ function openColumnFilter(id, anchor) {
 }
 
 // Optimistic mark done / undo
+// ─── Pending mark-done queue ──────────────────────────────────────────
+// A completion is recorded in localStorage the instant it's clicked — with
+// the IST date of the click — so a save that fails (offline, server asleep,
+// session lost) is never silently lost. It's replayed after the next
+// sign-in / sync / reconnect WITH that date, so a task done on time stays
+// on time even if the save only lands the next day.
+const PENDING_DONE_KEY = 'pendingDone';
+function loadPendingDone() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PENDING_DONE_KEY) || '[]');
+    // Older entries were bare keys with no click date.
+    return raw.map(e => typeof e === 'string' ? { key: e, date: null } : e).filter(e => e && e.key);
+  } catch { return []; }
+}
+function savePendingDone(list) { try { localStorage.setItem(PENDING_DONE_KEY, JSON.stringify(list)); } catch {} }
+function queuePendingDone(key, date) { const l = loadPendingDone(); if (!l.some(e => e.key === key)) { l.push({ key, date }); savePendingDone(l); } }
+function unqueuePendingDone(key) { savePendingDone(loadPendingDone().filter(e => e.key !== key)); }
+
+// No HTTP status = no answer at all (offline / fetch failed); 401 = signed
+// out; 5xx = server asleep or erroring. All of these are worth retrying.
+const isTransientError = (err) => !err.status || err.status === 401 || err.status >= 500;
+const postDone = (key, actualDate) => api('/api/master/' + encodeURIComponent(key) + '/done',
+  { method: 'POST', body: JSON.stringify(actualDate ? { actual_date: actualDate } : {}) });
+
+// Replay queued completions (after login/sync/reconnect, once there's a live
+// session). Stops at the first transient failure so it doesn't hammer while
+// offline; a permanent rejection (not found / not yours) is dropped.
+async function flushPendingDone() {
+  const pending = loadPendingDone();
+  if (!pending.length) return 0;
+  let saved = 0;
+  for (const { key, date } of pending) {
+    try {
+      try {
+        await postDone(key, date);
+      } catch (err) {
+        // Click date refused (e.g. older than the server allows) — still
+        // record the completion rather than lose it.
+        if (err.status === 400 && date) await postDone(key, null);
+        else throw err;
+      }
+      unqueuePendingDone(key); saved++;
+    } catch (err) {
+      if (isTransientError(err)) break; // still offline / signed out
+      unqueuePendingDone(key);
+    }
+  }
+  if (saved) toast(`Saved ${saved} pending completion${saved > 1 ? 's' : ''}`, 'success');
+  return saved;
+}
+
+// Retry queued completions as soon as the connection or the tab comes back.
+window.addEventListener('online', () => { if (state.user) flushPendingDone().catch(() => {}); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state.user && loadPendingDone().length) flushPendingDone().catch(() => {});
+});
+
 function markDone(occurrenceKey) {
   const row = state.master.find(r => r.occurrence_key === occurrenceKey);
   if (!row) return;
   const prev = { status: row.status, actual_date: row.actual_date };
+  const clickDate = todayIso();
   row.status = 'Done';
-  row.actual_date = todayIso();
+  row.actual_date = clickDate;
   row._syncing = true;
+  queuePendingDone(occurrenceKey, clickDate); // persist the intent BEFORE the network call
   renderMaster();
 
-  api('/api/master/' + encodeURIComponent(occurrenceKey) + '/done', { method: 'POST', body: '{}' })
-    .then(() => { row._syncing = false; toast('Marked done', 'success'); renderMaster(); })
+  // Live click sends no date: the server stamps its own IST "today".
+  return postDone(occurrenceKey, null)
+    .then(saved => {
+      unqueuePendingDone(occurrenceKey);
+      if (saved?.actual_date) row.actual_date = saved.actual_date; // server is authoritative (e.g. already Done earlier)
+      row._syncing = false; toast('Marked done', 'success'); renderMaster();
+    })
     .catch(err => {
-      row.status = prev.status; row.actual_date = prev.actual_date; row._syncing = false;
-      toast('Save failed: ' + err.message, 'error'); renderMaster();
+      row._syncing = false;
+      if (isTransientError(err)) {
+        // Keep it queued + keep the optimistic tick; it saves automatically
+        // with today's date. Make the failure impossible to miss.
+        stickyToast(`"${row.task_name || 'Task'}" isn't saved yet — the connection or your session dropped. It's queued with today's date and will save automatically once you're back online / signed in.`, 'warn');
+      } else {
+        // Real rejection (e.g. not your task) — revert and drop from queue.
+        unqueuePendingDone(occurrenceKey);
+        row.status = prev.status; row.actual_date = prev.actual_date;
+        toast('Save failed: ' + err.message, 'error');
+      }
+      renderMaster();
     });
 }
 function markUndone(occurrenceKey) {
@@ -3759,6 +3870,7 @@ async function syncAll() {
     icon.style.transform = 'rotate(360deg)';
   });
   try {
+    await flushPendingDone();   // save any queued completions first
     await refreshBootstrap();
     switchView(state.activeView);
     toast('Synced', 'success');

@@ -119,3 +119,25 @@ drop trigger if exists trg_master_updated_at on master_checklist;
 create trigger trg_master_updated_at
   before update on master_checklist
   for each row execute function set_updated_at();
+
+-- ---------------------------------------------------------------------------
+-- Completion is permanent. Once an occurrence is Done it can never go back
+-- to a pending status or lose its actual_date — whoever the writer is (API,
+-- cron, script, manual SQL). Admin corrections to actual_date are still
+-- allowed. Moving rows to archive / deleting them is unaffected.
+-- ---------------------------------------------------------------------------
+create or replace function protect_done_occurrence()
+returns trigger as $$
+begin
+  if old.status = 'Done' and (new.status <> 'Done' or new.actual_date is null) then
+    raise exception 'occurrence % is Done; completion cannot be reverted', old.occurrence_key
+      using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$$ language plpgsql;
+
+drop trigger if exists trg_master_protect_done on master_checklist;
+create trigger trg_master_protect_done
+  before update on master_checklist
+  for each row execute function protect_done_occurrence();
