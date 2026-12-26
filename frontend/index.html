@@ -824,6 +824,13 @@
   <span>A new version of Checklist System is available.</span>
   <button id="update-reload" class="bg-white text-slate-900 font-semibold text-xs px-3 py-1.5 rounded-lg hover:bg-slate-100 transition">Reload</button>
 </div>
+<!-- Shown while completions are ticked here but not yet confirmed by the server
+     (updateUnsavedBanner). Stays until they are saved. -->
+<div id="unsaved-banner" hidden role="alert" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-amber-500 text-white text-sm font-medium pl-4 pr-2 py-2 rounded-xl shadow-lift">
+  <span class="material-symbols-outlined text-[18px]">cloud_off</span>
+  <span id="unsaved-text"></span>
+  <button id="unsaved-retry" type="button" class="bg-white text-slate-900 font-semibold text-xs px-3 py-1.5 rounded-lg hover:bg-slate-100 transition">Retry</button>
+</div>
 <!-- "Loading…" pill: shown while a server request takes longer than a moment
      (beginBusy / endBusy in api()). The 4px top bar alone went unnoticed. -->
 <div id="loader-pill" hidden role="status" aria-live="polite" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2.5 bg-slate-900 text-white text-sm font-medium pl-3 pr-4 py-2 rounded-full shadow-lift pointer-events-none">
@@ -1162,8 +1169,11 @@ $('#google-signin').addEventListener('click', async () => {
 $('#logout-btn').addEventListener('click', () => logout());
 
 function logout() {
-  supabase.auth.signOut().catch(() => {});
+  // 'local' = this browser only. The default ('global') also ends the person's
+  // sessions on their other devices, whose next save would then be refused.
+  supabase.auth.signOut({ scope: 'local' }).catch(() => {});
   state.session = null;
+  state.loadedDay = null;
   state.user = null;
   state.tasks = []; state.master = []; state.doers = [];
   $('#login-screen').hidden = false;
@@ -1185,6 +1195,7 @@ async function afterLogin() {
     state.doers = boot.doers || [];
     state.tasks = boot.tasks || [];
     state.master = applyPendingDone(boot.masterWindow?.rows || []);
+    state.loadedDay = todayIso();
 
     paintUserHeader();
     renderTabs();
@@ -1194,6 +1205,7 @@ async function afterLogin() {
     switchView(state.user.isAdmin ? 'dashboard' : 'master');
     toast(`Welcome back${userFirstName() ? ', ' + userFirstName() : ''}`, 'success');
     // Replay any completions that couldn't save in a previous (expired) session.
+    updateUnsavedBanner();
     flushPendingDone().then(saved => { if (saved) refreshBootstrap().then(() => switchView(state.activeView)).catch(() => {}); }).catch(() => {});
   } catch (err) {
     // Access denied — typically the user signed in with a Google account that
@@ -1201,7 +1213,7 @@ async function afterLogin() {
     if (/access denied|not registered|403/i.test(err.message || '')) {
       const tried = state.session?.user?.email || 'this account';
       toast(`${tried} is not authorized to access this app.`, 'error');
-      try { await supabase.auth.signOut(); } catch {}
+      try { await supabase.auth.signOut({ scope: 'local' }); } catch {}
       state.session = null;
       $('#login-screen').hidden = false;
       $('#app-screen').hidden = true;
@@ -1832,7 +1844,7 @@ function renderDashboard() {
           const email = state.filters.dashDoer;
           const res = await api(`/api/master/range?from=${from}&to=${to}&pending=1${email ? `&email=${encodeURIComponent(email)}` : ''}`);
           const existing = new Set(state.master.map(r => r.occurrence_key));
-          for (const r of res.rows || []) if (!existing.has(r.occurrence_key)) state.master.push(r);
+          for (const r of applyPendingDone(res.rows || [])) if (!existing.has(r.occurrence_key)) state.master.push(r);
         } catch (err) {
           toast('Failed to load delayed tasks: ' + err.message, 'error');
           return;
@@ -2213,7 +2225,7 @@ function ensureMasterRange() {
   api(`/api/master/range?from=${from}&to=${to}${email ? `&email=${encodeURIComponent(email)}` : ''}`)
     .then(res => {
       if (state.master !== base) return;   // a Sync landed meanwhile
-      const rows = res.rows || [];
+      const rows = applyPendingDone(res.rows || []);
       const existing = new Set(state.master.map(r => r.occurrence_key));
       for (const r of rows) if (!existing.has(r.occurrence_key)) state.master.push(r);
       state.masterRanges.push({ from, to, email, capped: rows.length >= MASTER_RANGE_LIMIT });
@@ -2229,7 +2241,19 @@ function masterDelayDays(r, today) {
   return null;
 }
 
+// Last column. "Completed" only ever means the server has confirmed it.
+function masterActionHtml(r) {
+  if (r.status === 'Done') {
+    if (r._syncing) return '<span class="inline-flex items-center gap-1 text-xs font-medium text-slate-500"><span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>Saving…</span>';
+    if (r._unsaved) return '<button type="button" data-action="retry" title="Not saved on the server yet. Click to try again." class="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-lg transition whitespace-nowrap"><span class="material-symbols-outlined text-[16px]">cloud_off</span>Not saved – Retry</button>';
+    return '<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><span class="material-symbols-outlined text-[16px]">check_circle</span>Completed</span>';
+  }
+  if (r.status === 'Upcoming Focus' || r.status === 'Scheduled') return '<span class="text-xs text-slate-400 whitespace-nowrap">Not due yet</span>';
+  return '<button type="button" data-action="done" class="inline-flex items-center gap-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg transition shadow-sm whitespace-nowrap"><span class="material-symbols-outlined text-[14px]">check</span>Mark done</button>';
+}
+
 function renderMaster() {
+  restampStatuses(state.master);
   ensureMasterRange();
   const isAdmin = state.user?.isAdmin;
   const f = state.filters;
@@ -2438,13 +2462,7 @@ function renderMaster() {
          ${delay == null ? '' : delay <= 0 ? pill('text-emerald-700 bg-emerald-50', 'check_circle', 'On time') : pill('text-amber-700 bg-amber-50', 'schedule', `${delay}d late`)}`
       : delay != null ? pill('text-rose-700 bg-rose-50', 'error', `${delay} day${delay === 1 ? '' : 's'} overdue`)
       : '<span class="text-slate-300">—</span>';
-    const action = isDone
-      ? (r._syncing
-          ? '<span class="inline-flex items-center gap-1 text-xs font-medium text-slate-500"><span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>Saving…</span>'
-          : '<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><span class="material-symbols-outlined text-[16px]">check_circle</span>Completed</span>')
-      : (r.status === 'Upcoming Focus' || r.status === 'Scheduled')
-        ? '<span class="text-xs text-slate-400 whitespace-nowrap">Not due yet</span>'
-        : '<button type="button" data-action="done" class="inline-flex items-center gap-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg transition shadow-sm whitespace-nowrap"><span class="material-symbols-outlined text-[14px]">check</span>Mark done</button>';
+    const action = masterActionHtml(r);
     return `
       <tr data-key="${escapeHtml(r.occurrence_key)}" class="hover:bg-slate-50 transition">
         ${isAdmin ? `<td data-col="who" class="px-4 py-2.5 whitespace-nowrap">
@@ -2466,6 +2484,7 @@ function renderMaster() {
   }).join('');
 
   $$('#master-tbody button[data-action="done"]').forEach(btn => btn.addEventListener('click', () => markDone(btn.closest('tr').dataset.key)));
+  $$('#master-tbody button[data-action="retry"]').forEach(btn => btn.addEventListener('click', () => flushPendingDone().catch(() => {})));
   $('#mt-empty-clear')?.addEventListener('click', () => { chips.forEach(c => c.clear()); renderMaster(); });
 
   // Toolbar: how many rows, and which planned dates are loaded.
@@ -2554,64 +2573,138 @@ function loadPendingDone() {
   } catch { return []; }
 }
 function savePendingDone(list) { try { localStorage.setItem(PENDING_DONE_KEY, JSON.stringify(list)); } catch {} }
-function queuePendingDone(key, date) { const l = loadPendingDone(); if (!l.some(e => e.key === key)) { l.push({ key, date }); savePendingDone(l); } }
+// Each entry remembers who clicked: on a shared PC the next person to sign in
+// must neither send nor discard someone else's completions. Entries with no
+// recorded owner are tried once per user (notFor = who the server refused).
+const isMyPending = (e) => (!e.user || e.user === state.user?.email) && e.notFor !== state.user?.email;
+function queuePendingDone(key, date) {
+  const l = loadPendingDone();
+  if (!l.some(e => e.key === key && isMyPending(e))) { l.push({ key, date, user: state.user?.email }); savePendingDone(l); }
+}
 function unqueuePendingDone(key) { savePendingDone(loadPendingDone().filter(e => e.key !== key)); }
 
 // Freshly loaded rows don't know about completions still waiting in the
 // queue, so a task the user ticked would flash back to "Delayed" until the
-// replay lands. Show queued ones as Done (with the click date) right away;
-// the queue still replays them to the server.
+// replay lands. Show queued ones as ticked but "Not saved" until the server
+// confirms them.
 function applyPendingDone(rows) {
-  const pending = new Map(loadPendingDone().map(e => [e.key, e.date]));
+  const pending = new Map(loadPendingDone().filter(isMyPending).map(e => [e.key, e.date]));
   if (!pending.size) return rows;
   for (const r of rows) {
     if (r.status !== 'Done' && pending.has(r.occurrence_key)) {
       r.status = 'Done';
       r.actual_date = pending.get(r.occurrence_key) || todayIso();
-      r._syncing = true;
+      r._unsaved = true;
     }
   }
   return rows;
 }
 
+// The server confirmed this completion: show its date, clear the flags.
+function settleSavedRow(key, saved) {
+  const row = state.master.find(r => r.occurrence_key === key);
+  if (!row) return;
+  row.status = 'Done';
+  if (saved?.actual_date) row.actual_date = saved.actual_date;
+  row._syncing = false; row._unsaved = false;
+}
+
+function updateUnsavedBanner() {
+  const n = state.user ? loadPendingDone().filter(isMyPending).length : 0;
+  $('#unsaved-banner').hidden = !n;
+  if (n) $('#unsaved-text').textContent = `${n} completed task${n > 1 ? 's are' : ' is'} not saved yet. Keep this page open.`;
+}
+
 // No HTTP status = no answer at all (offline / fetch failed); 401 = signed
 // out; 5xx = server asleep or erroring. All of these are worth retrying.
 const isTransientError = (err) => !err.status || err.status === 401 || err.status >= 500;
+// Saved means the server answered with the row as Done — nothing less.
 const postDone = (key, actualDate) => api('/api/master/' + encodeURIComponent(key) + '/done',
-  { method: 'POST', body: JSON.stringify(actualDate ? { actual_date: actualDate } : {}) });
+  { method: 'POST', body: JSON.stringify(actualDate ? { actual_date: actualDate } : {}) })
+  .then(saved => { if (saved?.status !== 'Done') throw new Error('the server did not confirm the save'); return saved; });
 
 // Replay queued completions (after login/sync/reconnect, once there's a live
-// session). Stops at the first transient failure so it doesn't hammer while
-// offline; a permanent rejection (not found / not yours) is dropped.
-async function flushPendingDone() {
-  const pending = loadPendingDone();
-  if (!pending.length) return 0;
-  let saved = 0;
-  for (const { key, date } of pending) {
-    try {
+// session). Stops when offline or signed out; a task the server errors on is
+// skipped so it can't hold up the rest. A permanent rejection is reported.
+function flushPendingDone() {
+  if (state.flushing) return state.flushing;          // one replay at a time
+  state.flushing = (async () => {
+    const pending = loadPendingDone().filter(isMyPending);
+    let saved = 0;
+    for (const { key, date } of pending) {
       try {
-        await postDone(key, date);
+        let result;
+        try {
+          result = await postDone(key, date);
+        } catch (err) {
+          // Click date refused (e.g. older than the server allows) — still
+          // record the completion rather than lose it.
+          if (err.status === 400 && date) result = await postDone(key, null);
+          else throw err;
+        }
+        unqueuePendingDone(key); settleSavedRow(key, result); saved++;
       } catch (err) {
-        // Click date refused (e.g. older than the server allows) — still
-        // record the completion rather than lose it.
-        if (err.status === 400 && date) await postDone(key, null);
-        else throw err;
+        if (err.status === 401 || !err.status) break; // signed out / still offline
+        if (err.status >= 500) continue;
+        if (err.status === 403) {                     // someone else's click: keep it for them
+          const me = state.user?.email;
+          savePendingDone(loadPendingDone().map(e => e.key === key ? { ...e, notFor: me } : e));
+          continue;
+        }
+        unqueuePendingDone(key);
+        stickyToast('A completed task could not be saved: ' + err.message + '. Please check your list.', 'error');
       }
-      unqueuePendingDone(key); saved++;
-    } catch (err) {
-      if (isTransientError(err)) break; // still offline / signed out
-      unqueuePendingDone(key);
     }
-  }
-  if (saved) toast(`Saved ${saved} pending completion${saved > 1 ? 's' : ''}`, 'success');
-  return saved;
+    if (saved) { toast(`Saved ${saved} pending completion${saved > 1 ? 's' : ''}`, 'success'); invalidateDash(); }
+    if (pending.length && state.activeView === 'master') renderMaster();
+    updateUnsavedBanner();
+    return saved;
+  })().finally(() => { state.flushing = null; });
+  return state.flushing;
 }
 
-// Retry queued completions as soon as the connection or the tab comes back.
-window.addEventListener('online', () => { if (state.user) flushPendingDone().catch(() => {}); });
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.user && loadPendingDone().length) flushPendingDone().catch(() => {});
-});
+const hasMyPending = () => !!state.user && loadPendingDone().some(isMyPending);
+const retryPending = () => { if (hasMyPending()) flushPendingDone().catch(() => {}); };
+
+// ─── A tab left open past midnight ────────────────────────────────────
+// Status comes from the server at load time, so a tab opened yesterday kept
+// saying today's tasks were "Not due yet" (no Mark done button, "Nothing due
+// today") and they became Delayed the next morning. Same rules as
+// backend/lib/status.js — keep the two in sync.
+function liveStatus(r, today, focusEnd) {
+  if (r.status === 'Done') return 'Done';
+  if (r.planned_date < today) return 'Delayed';
+  if (r.planned_date === today) return 'Today';
+  return r.planned_date <= focusEnd && (r.freq || '') !== 'D' ? 'Upcoming Focus' : 'Scheduled';
+}
+function restampStatuses(rows) {
+  const today = todayIso(), focusEnd = addDaysIso(7);
+  for (const r of rows) r.status = liveStatus(r, today, focusEnd);
+}
+// When the IST date changes, reload from the server. loadedDay only moves on a
+// successful load, so a failure (laptop just woke, no network) is retried.
+async function checkNewDay() {
+  if (!state.user || !state.loadedDay || state.loadedDay === todayIso() || state.dayRefreshing) return;
+  state.dayRefreshing = true;
+  try {
+    if (state.activeView === 'master') renderMaster();   // right labels even before the reload lands
+    await flushPendingDone();
+    await refreshBootstrap();
+    switchView(state.activeView);
+    toast('New day: your checklist has been refreshed', 'info');
+  } catch { /* retried by the timer below */ }
+  finally { state.dayRefreshing = false; }
+}
+
+// Retry as soon as the connection or the tab comes back, and every minute.
+const wakeUp = () => { checkNewDay(); retryPending(); };
+window.addEventListener('online', wakeUp);
+window.addEventListener('focus', wakeUp);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wakeUp(); });
+setInterval(wakeUp, 60 * 1000);
+$('#unsaved-retry').addEventListener('click', retryPending);
+// The queue lives only in this browser — warn before closing with unsaved work.
+window.addEventListener('beforeunload', (e) => { if (hasMyPending()) { e.preventDefault(); e.returnValue = ''; } });
 
 function markDone(occurrenceKey) {
   const row = state.master.find(r => r.occurrence_key === occurrenceKey);
@@ -2628,14 +2721,18 @@ function markDone(occurrenceKey) {
   return postDone(occurrenceKey, null)
     .then(saved => {
       unqueuePendingDone(occurrenceKey);
-      if (saved?.actual_date) row.actual_date = saved.actual_date; // server is authoritative (e.g. already Done earlier)
-      row._syncing = false; toast('Marked done', 'success'); invalidateDash(); renderMaster();
+      // By key, not `row`: a refresh may have replaced the list meanwhile. The
+      // server's date wins (e.g. the task was already Done earlier).
+      settleSavedRow(occurrenceKey, saved);
+      toast('Marked done', 'success'); invalidateDash(); updateUnsavedBanner(); renderMaster();
     })
     .catch(err => {
       row._syncing = false;
       if (isTransientError(err)) {
-        // Keep it queued + keep the optimistic tick; it saves automatically
-        // with today's date. Make the failure impossible to miss.
+        // Keep it queued and ticked, but labelled "Not saved"; it saves
+        // automatically with today's date. Make the failure impossible to miss.
+        row._unsaved = true;
+        updateUnsavedBanner();
         stickyToast(`"${row.task_name || 'Task'}" isn't saved yet — the connection or your session dropped. It's queued with today's date and will save automatically once you're back online / signed in.`, 'warn');
       } else {
         // Real rejection (e.g. not your task) — revert and drop from queue.
@@ -3408,7 +3505,7 @@ function renderScorecardBody() {
         try {
           const res = await api(`/api/master/range?email=${encodeURIComponent(email)}&from=${day}&to=${day}`);
           const existing = new Set(state.master.map(r => r.occurrence_key));
-          for (const r of (res.rows || [])) {
+          for (const r of applyPendingDone(res.rows || [])) {
             if (!existing.has(r.occurrence_key)) {
               state.master.push(r);
               existing.add(r.occurrence_key);
@@ -3442,7 +3539,7 @@ function renderScorecardBody() {
     let rows;
     try {
       const res = await api(`/api/master/range?email=${encodeURIComponent(email)}&from=${day}&to=${day}`);
-      rows = res.rows || [];
+      rows = applyPendingDone(res.rows || []);
       const existing = new Set(state.master.map(r => r.occurrence_key));
       for (const r of rows) {
         if (!existing.has(r.occurrence_key)) {
@@ -4766,6 +4863,7 @@ async function refreshBootstrap() {
   state.doers = boot.doers || [];
   state.tasks = boot.tasks || [];
   state.master = applyPendingDone(boot.masterWindow?.rows || []);
+  state.loadedDay = todayIso();
 }
 
 async function syncAll() {

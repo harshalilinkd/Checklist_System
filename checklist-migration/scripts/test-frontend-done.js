@@ -41,7 +41,8 @@ function extract(name) {
 
 const NAMES = ['istIso', 'todayIso', 'addDaysIso', 'api', 'PENDING_DONE_KEY', 'loadPendingDone',
   'savePendingDone', 'queuePendingDone', 'unqueuePendingDone', 'isTransientError', 'postDone',
-  'flushPendingDone', 'markDone'];
+  'flushPendingDone', 'markDone', 'isMyPending', 'applyPendingDone', 'settleSavedRow',
+  'liveStatus', 'restampStatuses', 'checkNewDay', 'masterActionHtml'];
 const SRC = NAMES.map(extract).join('\n');
 
 const at = (iso) => Date.parse(iso);
@@ -53,11 +54,11 @@ function fakeDate(nowMs) {
 }
 const res = (status, body = {}) => ({ status, ok: status >= 200 && status < 300, statusText: String(status), json: async () => body });
 
-function sandbox({ now, getSessionTok = null, refreshTok = null, server, store = {}, row }) {
-  const calls = { fetch: [], logout: 0, toasts: [], sticky: [] };
+function sandbox({ now, getSessionTok = null, refreshTok = null, server, store = {}, row, user = 'u@x' }) {
+  const calls = { fetch: [], logout: 0, toasts: [], sticky: [], bootstraps: 0 };
   const sb = {
     Date: fakeDate(now),
-    state: { session: { access_token: 'LOGIN-TOKEN' }, user: { email: 'u@x' }, master: row ? [row] : [] },
+    state: { session: { access_token: 'LOGIN-TOKEN' }, user: { email: user }, master: row ? [row] : [] },
     supabase: { auth: {
       getSession: async () => ({ data: { session: getSessionTok ? { access_token: getSessionTok } : null } }),
       refreshSession: async () => ({ data: { session: refreshTok ? { access_token: refreshTok } : null } }),
@@ -65,7 +66,8 @@ function sandbox({ now, getSessionTok = null, refreshTok = null, server, store =
     fetch: async (url, opts) => { calls.fetch.push({ url, opts, body: JSON.parse(opts.body || '{}') }); return server(url, opts); },
     localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
     API_BASE: '',
-    showTopLoader() {}, hideTopLoader() {}, beginBusy() {}, endBusy() {}, renderMaster() {}, invalidateDash() {},
+    showTopLoader() {}, hideTopLoader() {}, beginBusy() {}, endBusy() {}, renderMaster() {}, invalidateDash() {}, updateUnsavedBanner() {}, switchView() {},
+    refreshBootstrap: async () => { calls.bootstraps++; },
     logout() { calls.logout++; },
     toast(m, k) { calls.toasts.push([k, m]); },
     stickyToast(m) { calls.sticky.push(m); },
@@ -132,7 +134,7 @@ async function check(name, fn) {
     });
     await run("markDone('K1')");
     assert.strictEqual(sb.state.master[0].status, 'Done');
-    assert.deepStrictEqual(plain(run('loadPendingDone()')), [{ key: 'K1', date: '2026-12-10' }]);
+    assert.deepStrictEqual(plain(run('loadPendingDone()')), [{ key: 'K1', date: '2026-12-10', user: 'u@x' }]);
     assert.strictEqual(calls.sticky.length, 1);
     assert.strictEqual(calls.logout, 0);
   });
@@ -159,7 +161,7 @@ async function check(name, fn) {
   });
   await check('legacy queue entries (plain keys) still replay', async () => {
     const s = { pendingDone: JSON.stringify(['OLDKEY']) };
-    const { calls, run } = sandbox({ now: at('2026-12-20T04:00:00Z'), getSessionTok: 'FRESH', store: s, server: () => res(200, {}) });
+    const { calls, run } = sandbox({ now: at('2026-12-20T04:00:00Z'), getSessionTok: 'FRESH', store: s, server: () => res(200, { status: 'Done' }) });
     assert.strictEqual(await run('flushPendingDone()'), 1);
     assert.ok(calls.fetch[0].url.includes('OLDKEY'));
   });
@@ -181,6 +183,85 @@ async function check(name, fn) {
     await run("markDone('K1')");
     assert.strictEqual(sb.state.master[0].status, 'Today');
     assert.deepStrictEqual(plain(run('loadPendingDone()')), []);
+  });
+
+  console.log('\nnew day in a tab that stays open');
+  const dayRow = (planned_date, status, freq = 'D') => ({ occurrence_key: 'K' + planned_date, status, actual_date: null, planned_date, freq });
+  await check('labels follow the calendar, not the day the page was loaded', () => {
+    const { run, sb } = sandbox({ now: at('2026-12-23T04:00:00Z'), server: () => res(200) });
+    sb.state.master = [
+      { ...dayRow('2026-12-21', 'Done'), actual_date: '2026-12-21' },
+      dayRow('2026-12-22', 'Today'), dayRow('2026-12-23', 'Scheduled'), dayRow('2026-12-24', 'Scheduled'),
+      dayRow('2026-12-30', 'Scheduled', 'W'), dayRow('2026-12-31', 'Scheduled', 'W'),
+    ];
+    run('restampStatuses(state.master)');
+    assert.deepStrictEqual(plain(sb.state.master.map(r => r.status)), ['Done', 'Delayed', 'Today', 'Scheduled', 'Upcoming Focus', 'Scheduled']);
+  });
+  await check('date changed → reloads from the server once; same day → does nothing', async () => {
+    const { run, sb, calls } = sandbox({ now: at('2026-12-23T04:00:00Z'), getSessionTok: 'FRESH', server: () => res(200) });
+    sb.state.loadedDay = '2026-12-23';
+    await run('checkNewDay()');
+    assert.strictEqual(calls.bootstraps, 0);
+    sb.state.loadedDay = '2026-12-22';
+    await Promise.all([run('checkNewDay()'), run('checkNewDay()')]);
+    assert.strictEqual(calls.bootstraps, 1);
+  });
+
+  console.log('\nnever show an unsaved task as completed');
+  await check('failed save is labelled "Not saved", not "Completed"', async () => {
+    const { run, sb } = sandbox({ now: at('2026-12-10T11:00:00Z'), getSessionTok: 'FRESH', row: newRow(), server: () => { throw new TypeError('Failed to fetch'); } });
+    await run("markDone('K1')");
+    const html = run('masterActionHtml(state.master[0])');
+    assert.ok(/Not saved/.test(html) && !/Completed/.test(html), html);
+  });
+  await check('200 without a confirmed Done does not count as saved', async () => {
+    const { run, sb } = sandbox({ now: at('2026-12-10T11:00:00Z'), getSessionTok: 'FRESH', row: newRow(), server: () => res(200, { alreadyDone: false }) });
+    await run("markDone('K1')");
+    assert.strictEqual(plain(run('loadPendingDone()')).length, 1);
+    assert.ok(!/Completed/.test(run('masterActionHtml(state.master[0])')));
+  });
+  await check('retry that succeeds turns the row into Completed', async () => {
+    let up = false;
+    const { run, sb } = sandbox({ now: at('2026-12-10T11:00:00Z'), getSessionTok: 'FRESH', row: newRow(),
+      server: () => { if (!up) throw new TypeError('Failed to fetch'); return res(200, { status: 'Done', actual_date: '2026-12-10' }); } });
+    await run("markDone('K1')");
+    up = true;
+    assert.strictEqual(await run('flushPendingDone()'), 1);
+    assert.ok(/Completed/.test(run('masterActionHtml(state.master[0])')));
+  });
+
+  await check('list refreshed while a save is in flight → the new row still ends up Completed', async () => {
+    let answer; const gate = new Promise(r => { answer = r; });
+    const { run, sb } = sandbox({ now: at('2026-12-10T11:00:00Z'), getSessionTok: 'FRESH', row: newRow(),
+      server: async () => { await gate; return res(200, { status: 'Done', actual_date: '2026-12-10' }); } });
+    const p = run("markDone('K1')");
+    sb.state.master = run('applyPendingDone')([newRow()]);
+    answer(); await p;
+    assert.ok(/Completed/.test(run('masterActionHtml(state.master[0])')));
+  });
+
+  console.log('\nqueue safety');
+  await check('another person signing in on the same browser does not discard queued work', async () => {
+    const s = { pendingDone: JSON.stringify([{ key: 'K1', date: '2026-12-10', user: 'first@x' }, 'OLDKEY']) };
+    const { run, calls } = sandbox({ now: at('2026-12-10T12:00:00Z'), getSessionTok: 'FRESH', store: s, user: 'second@x', server: () => res(403, { error: 'Not your task' }) });
+    await run('flushPendingDone()');
+    assert.strictEqual(calls.fetch.length, 1);                 // only the entry with no recorded owner is tried
+    assert.strictEqual(plain(run('loadPendingDone()')).length, 2);
+    await run('flushPendingDone()');
+    assert.strictEqual(calls.fetch.length, 1);                 // …and not again for this user
+  });
+  await check('one task the server cannot save does not block the ones behind it', async () => {
+    const s = { pendingDone: JSON.stringify([{ key: 'BAD', date: '2026-12-10', user: 'u@x' }, { key: 'GOOD', date: '2026-12-10', user: 'u@x' }]) };
+    const { run } = sandbox({ now: at('2026-12-10T12:00:00Z'), getSessionTok: 'FRESH', store: s, server: (u) => u.includes('BAD') ? res(500, { error: 'x' }) : res(200, { status: 'Done', actual_date: '2026-12-10' }) });
+    assert.strictEqual(await run('flushPendingDone()'), 1);
+    assert.deepStrictEqual(plain(run('loadPendingDone()')).map(e => e.key), ['BAD']);
+  });
+  await check('a permanently rejected completion is reported, not dropped silently', async () => {
+    const s = { pendingDone: JSON.stringify([{ key: 'GONE', date: '2026-12-10', user: 'u@x' }]) };
+    const { run, calls } = sandbox({ now: at('2026-12-10T12:00:00Z'), getSessionTok: 'FRESH', store: s, server: () => res(404, { error: 'Occurrence not found' }) });
+    await run('flushPendingDone()');
+    assert.strictEqual(plain(run('loadPendingDone()')).length, 0);
+    assert.strictEqual(calls.sticky.length, 1);
   });
 
   console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
