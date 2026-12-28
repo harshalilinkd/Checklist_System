@@ -4846,10 +4846,11 @@ function modal(title, body, onSubmit) {
       </div>
     </div>
   `;
+  // Forms close only via ✕ / Cancel / a successful Save — never on a click
+  // outside the box, which threw away half-filled forms.
   const close = () => root.innerHTML = '';
   $('#modal-close').onclick = close;
   $('#modal-cancel').onclick = close;
-  $('#modal-backdrop').addEventListener('click', e => { if (e.target.id === 'modal-backdrop') close(); });
   $('#modal-save').onclick = async () => {
     const ok = await onSubmit();
     if (ok !== false) close();
