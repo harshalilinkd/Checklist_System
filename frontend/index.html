@@ -3412,7 +3412,7 @@ function renderScorecardBody() {
           </div>
           <span class="material-symbols-outlined text-emerald-500 text-[24px]">trending_up</span>
         </div>
-        ${(d.bestTasks || []).length === 0 ? '<div class="py-6 text-center text-sm text-slate-400">Not enough data yet (need ≥3 due occurrences per task)</div>' : (d.bestTasks || []).map((t, i) => `
+        ${(d.bestTasks || []).length === 0 ? `<div class="py-6 text-center text-sm text-slate-400">No task reached ${d.period.riskBelowPct ?? 60}% on time yet (tasks need 3+ due dates)</div>` : (d.bestTasks || []).map((t, i) => `
           <div class="flex items-center gap-3 py-2 ${i ? 'border-t border-slate-100' : ''}">
             <div class="h-7 w-7 rounded-lg bg-emerald-50 text-emerald-700 grid place-items-center text-xs font-bold num">#${i+1}</div>
             <div class="flex-1 min-w-0">
@@ -3427,11 +3427,11 @@ function renderScorecardBody() {
         <div class="flex items-start justify-between mb-3">
           <div>
             <p class="text-[10px] font-semibold uppercase tracking-widest text-red-700">Risk areas</p>
-            <h4 class="text-base font-bold text-slate-900 mt-0.5">Worst 3 tasks · lowest on-time %</h4>
+            <h4 class="text-base font-bold text-slate-900 mt-0.5">Tasks below ${d.period.riskBelowPct ?? 60}% on time · lowest first</h4>
           </div>
           <span class="material-symbols-outlined text-red-500 text-[24px]">trending_down</span>
         </div>
-        ${(d.worstTasks || []).length === 0 ? '<div class="py-6 text-center text-sm text-slate-400">No risk areas — every other task was done on time</div>' : (d.worstTasks || []).map((t, i) => `
+        ${(d.worstTasks || []).length === 0 ? `<div class="py-6 text-center text-sm text-slate-400">No risk areas — every task was done on time at least ${d.period.riskBelowPct ?? 60}% of the time</div>` : (d.worstTasks || []).map((t, i) => `
           <div class="flex items-center gap-3 py-2 ${i ? 'border-t border-slate-100' : ''}">
             <div class="h-7 w-7 rounded-lg bg-red-50 text-red-700 grid place-items-center text-xs font-bold num">#${i+1}</div>
             <div class="flex-1 min-w-0">

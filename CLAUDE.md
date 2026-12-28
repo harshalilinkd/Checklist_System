@@ -148,8 +148,8 @@ Admin-only per-doer performance report at `GET /api/scorecard/:email?from=&to=`.
                       avgDelayDays, lastActualDate } × N days ],
   freqBreakdown: [ { freq, total, done, onTime, late, overdue, openToday, notDue } × freqs ],
   topTasks: [ { task_id, task_name, count, due, done, onTime, late, overdue, openToday, donePct, onTimePct } × 5 ],
-  bestTasks: [ /* same shape */ × 3 ],    // ≥3 DUE occurrences, ranked by onTimePct (= onTime ÷ due) desc
-  worstTasks: [ /* same shape */ × ≤3 ]   // only tasks < 100%, never one already in bestTasks
+  bestTasks: [ /* same shape */ × 3 ],    // ≥3 DUE occurrences, onTimePct (= onTime ÷ due) ≥ RISK_BELOW_PCT (60), desc
+  worstTasks: [ /* same shape */ × ≤3 ]   // "Risk areas": only tasks < RISK_BELOW_PCT (60%), lowest first — never overlaps bestTasks
 }
 ```
 

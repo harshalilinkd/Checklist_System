@@ -25,6 +25,9 @@ const DAY_MS = 86400000;
 // A best streak of this many all-on-time working days earns full Consistency
 // marks (≈ one working month).
 const STREAK_FULL_DAYS = 20;
+// Risk areas list only tasks done on time less often than this (%); a task at
+// or above it is never shown as a risk, and a task below it never as a strength.
+const RISK_BELOW_PCT = 60;
 
 function emptyCounts() {
   return { total: 0, onTime: 0, late: 0, overdue: 0, openToday: 0, notDue: 0, lateDays: 0 };
@@ -206,12 +209,13 @@ router.get('/:email', async (req, res, next) => {
     const topTasks = [...tasks].sort((a, b) => b.count - a.count).slice(0, 5);
 
     // Strengths & weaknesses: tasks with ≥3 due occurrences, ranked by on-time
-    // share. Risk areas only list tasks that actually slipped (< 100%) and
-    // never repeat a task already shown as a strength.
+    // share. Risk areas = only tasks below RISK_BELOW_PCT on time (lowest
+    // first); strengths come from the rest, so the two lists never overlap.
     const ranked = tasks.filter(t => t.due >= 3);
-    const bestTasks  = [...ranked].sort((a, b) => b.onTimePct - a.onTimePct || b.due - a.due).slice(0, 3);
-    const worstTasks = ranked.filter(t => t.onTimePct < 100 && !bestTasks.includes(t))
+    const worstTasks = ranked.filter(t => t.onTimePct < RISK_BELOW_PCT)
       .sort((a, b) => a.onTimePct - b.onTimePct || b.due - a.due).slice(0, 3);
+    const bestTasks  = ranked.filter(t => t.onTimePct >= RISK_BELOW_PCT)
+      .sort((a, b) => b.onTimePct - a.onTimePct || b.due - a.due).slice(0, 3);
 
     // Reliability score: composite 0–100. Weighted blend:
     //   50% on-time quality (done on time ÷ done — undone tasks count in throughput)
@@ -231,7 +235,7 @@ router.get('/:email', async (req, res, next) => {
 
     res.json({
       doer,
-      period:        { from, to, today, label: `${from} → ${to}`, days: periodDays, streakFullDays: STREAK_FULL_DAYS },
+      period:        { from, to, today, label: `${from} → ${to}`, days: periodDays, streakFullDays: STREAK_FULL_DAYS, riskBelowPct: RISK_BELOW_PCT },
       kpis,
       previousMonth: { ...prevKpis, period: { from: prevFrom, to: prevTo } },
       trend6Months,
